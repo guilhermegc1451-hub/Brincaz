@@ -1,0 +1,230 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { supabase, mensagemErro, type Brinquedo, type Combo, type Faixa, type FormaPagamento, type Regra } from '../lib/supabase';
+import { fDataL, hm, hojeISO, linkWhatsApp, maiuscula, moeda, soDigitos, telefoneValido, toMin } from '../lib/formato';
+import { expandir, linhasDe, livres, precoNaData, totais, usoNoHorario, type Escolha } from '../lib/regras';
+import { FotoBrinquedo, Ilustracao } from '../components/Ilustracao';
+import { Logo } from '../components/Marca';
+import { Splash } from '../components/Splash';
+import { Botao, Contador, useAviso } from '../components/UI';
+import { Ic } from '../components/Icones';
+import { TIPOS_EVENTO } from './ReservaEditor';
+
+interface LojaPublica { nome: string; slug: string; whatsapp: string | null; cidade: string | null; pix_desconto: number; sinal_pct: number; intervalo_min: number; faixas: Faixa[]; boas_vindas: string | null }
+interface DadosVitrine { loja: LojaPublica; brinquedos: Brinquedo[]; combos: Combo[]; regras: Regra[] }
+interface Pedido { nome: string; data: string; ini: string; fim: string; itens: string; endereco: string; total: number }
+
+export function Vitrine({ slug }: { slug: string }) {
+  const avisar = useAviso();
+  const [v, setV] = useState<DadosVitrine | null | 'carregando'>('carregando');
+  const [data, setData] = useState('');
+  const [ini, setIni] = useState('');
+  const [fim, setFim] = useState('');
+  const [livre, setLivre] = useState<Record<string, number> | null>(null);
+  const [escolha, setEscolha] = useState<Escolha>({});
+  const [etapa, setEtapa] = useState<'escolher' | 'dados' | 'ok'>('escolher');
+  const [forma, setForma] = useState<FormaPagamento>('pix');
+  const [nome, setNome] = useState(''); const [whats, setWhats] = useState(''); const [endereco, setEndereco] = useState('');
+  const [tipo, setTipo] = useState(''); const [obs, setObs] = useState(''); const [isca, setIsca] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [pedido, setPedido] = useState<Pedido | null>(null);
+
+  useEffect(() => {
+    if (!slug) { setV(null); return; }
+    supabase.rpc('vitrine_loja', { p_slug: slug }).then(({ data: d, error }) => {
+      if (error || !d) { setV(null); return; }
+      const x = d as DadosVitrine;
+      setV({
+        loja: { ...x.loja, pix_desconto: Number(x.loja.pix_desconto), sinal_pct: Number(x.loja.sinal_pct), intervalo_min: Number(x.loja.intervalo_min) },
+        brinquedos: x.brinquedos.map((b) => ({ ...b, preco: Number(b.preco), quantidade: Number(b.quantidade), ativo: true })),
+        combos: x.combos.map((c) => ({ ...c, preco: Number(c.preco), combo_itens: c.combo_itens.map((i) => ({ ...i, qtd: Number(i.qtd) })) })),
+        regras: x.regras.map((r) => ({ ...r, ajuste_pct: Number(r.ajuste_pct), dias_semana: (r.dias_semana ?? []).map(Number) })),
+      });
+      document.title = `${x.loja.nome} · Reservas`;
+    });
+  }, [slug]);
+
+  const horarioOk = !!(data && ini && fim && toMin(fim) > toMin(ini));
+  useEffect(() => {
+    if (!horarioOk || v === 'carregando' || !v) { setLivre(null); return; }
+    let vivo = true;
+    setLivre(null);
+    supabase.rpc('vitrine_ocupacao', { p_slug: slug, p_data: data }).then(({ data: oc, error }) => {
+      if (!vivo) return;
+      if (error) { avisar(mensagemErro(error), true); return; }
+      const lista = ((oc ?? []) as { brinquedo_id: string; qtd: number; hora_inicio: string; hora_fim: string }[])
+        .map((o) => ({ hora_inicio: o.hora_inicio, hora_fim: o.hora_fim, itens: [{ brinquedo_id: o.brinquedo_id, qtd: Number(o.qtd) }] }));
+      const l = livres(v.brinquedos, usoNoHorario(lista, data, ini, fim, v.loja.intervalo_min), true);
+      setLivre(l);
+      setEscolha((e) => {
+        const sel = expandir(e, v.combos);
+        if (Object.entries(sel).some(([id, q]) => q > (l[id] ?? 0))) { avisar('Alguns itens não estão livres nesse horário e foram tirados.'); return {}; }
+        return e;
+      });
+    });
+    return () => { vivo = false; };
+  }, [horarioOk, data, ini, fim, v, slug, avisar]);
+
+  if (v === 'carregando') return <Splash texto="Abrindo" />;
+  if (!v) return (
+    <>
+      <div className="vt-head"><div className="av">?</div><h1>Link não encontrado</h1><p>Confira o endereço com a locadora.</p></div>
+      <div className="vt-wrap"><div className="card" style={{ textAlign: 'center' }}>
+        <div style={{ width: 160, height: 120, margin: '0 auto' }}><Ilustracao c="cama" /></div>
+        <p className="b mt">Esse link de reservas não existe ou mudou.</p><a className="btn mt" href="/">Conhecer o BRINCAZ</a>
+      </div></div>
+    </>
+  );
+
+  const L = v.loja;
+  const faixas = L.faixas?.length ? L.faixas : [];
+  const sel = expandir(escolha, v.combos);
+  const linhas = linhasDe(escolha, v.brinquedos, v.combos, data, v.regras);
+  const T = totais(linhas, forma, L.pix_desconto);
+  const nItens = linhas.reduce((s, l) => s + l.qtd, 0);
+  const mudar = (k: string, q: number) => setEscolha((e) => ({ ...e, [k]: q }));
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    if (nome.trim().length < 2) return avisar('Digite seu nome.', true);
+    if (!telefoneValido(whats)) return avisar('Digite seu WhatsApp com DDD.', true);
+    if (endereco.trim().length < 5) return avisar('Digite o endereço da festa.', true);
+    if (!linhas.length) return avisar('Escolha pelo menos um brinquedo.', true);
+    setEnviando(true);
+    const { data: res, error } = await supabase.rpc('vitrine_reservar', {
+      p_slug: slug,
+      dados: {
+        cliente_nome: nome.trim(), cliente_whatsapp: soDigitos(whats), endereco: endereco.trim(), tipo_evento: tipo, obs: obs.trim(),
+        data, hora_inicio: ini, hora_fim: fim, forma_pagamento: forma, site: isca,
+        itens: linhas.map((l) => ({ tipo: l.tipo, id: l.id, qtd: l.qtd })),
+      },
+    });
+    setEnviando(false);
+    if (error) return avisar(mensagemErro(error), true);
+    const total = Number((res as { total?: number })?.total ?? T.total);
+    setPedido({ nome: nome.trim(), data, ini, fim, itens: linhas.map((l) => `${l.qtd}x ${l.nome}`).join(', '), endereco: endereco.trim(), total });
+    setEtapa('ok');
+    window.scrollTo(0, 0);
+  }
+
+  const Cabecalho = ({ curto }: { curto?: boolean }) => (
+    <div className="vt-head">
+      <span className="ball" style={{ width: 120, height: 120, right: -34, top: -34 }} />
+      {!curto && <span className="ball" style={{ width: 26, height: 26, left: '6%', top: 22, opacity: 0.9 }} />}
+      {!curto && <div className="av">{(L.nome || '?')[0].toUpperCase()}</div>}
+      <h1>{L.nome}</h1>
+      {!curto && <p>{L.boas_vindas || 'Escolha a data da sua festa e veja na hora os brinquedos livres.'}{L.cidade && <><br /><span className="xs">{L.cidade}</span></>}</p>}
+    </div>
+  );
+  const Rodape = () => <div className="vt-foot"><a href="/" target="_blank" rel="noopener">Feito com <Logo altura={16} /></a></div>;
+
+  if (etapa === 'ok' && pedido) {
+    const msg = `Oi! Acabei de fazer um pedido de reserva pelo link 🎈\n\nNome: ${pedido.nome}\nData: ${fDataL(pedido.data)}\nHorário: ${pedido.ini} às ${pedido.fim}\nItens: ${pedido.itens}\nEndereço: ${pedido.endereco}\nTotal: ${moeda(pedido.total)}`;
+    return (
+      <>
+        <Cabecalho curto />
+        <div className="vt-wrap"><div className="card sucesso">
+          <div className="big"><Ic n="check" /></div>
+          <h3 style={{ justifyContent: 'center', fontSize: 24 }}>Pedido enviado! 🎉</h3>
+          <p className="muted b">Os brinquedos ficaram guardados para {fDataL(pedido.data)}. A {L.nome} vai confirmar com você pelo WhatsApp.</p>
+          <div className="tot big" style={{ maxWidth: 300, margin: '16px auto 0' }}><span>Total</span><span>{moeda(pedido.total)}</span></div>
+          {L.whatsapp && <a className="btn tang block mt2" href={linkWhatsApp(L.whatsapp, msg)} target="_blank" rel="noopener noreferrer"><Ic n="wa" />Avisar a locadora no WhatsApp</a>}
+          <button className="btn ghost block mt" onClick={() => { setEscolha({}); setEtapa('escolher'); setPedido(null); }}>Fazer outro pedido</button>
+        </div><Rodape /></div>
+      </>
+    );
+  }
+
+  const cartao = (k: string, titulo: string, desc: string | null, preco: number, foto: React.ReactNode, disponivel: boolean, max: number | undefined, combo?: boolean) => {
+    const q = escolha[k] || 0;
+    let acao: React.ReactNode;
+    if (!horarioOk) acao = <span className="xs muted b">Escolha a data e o horário</span>;
+    else if (!livre) acao = <span className="xs muted b">Verificando...</span>;
+    else if (!disponivel && !q) acao = <span className="pill p-canc" style={{ textDecoration: 'none' }}>Indisponível nessa data</span>;
+    else if (!q) acao = <button className="btn sm tang" onClick={() => mudar(k, 1)}>Adicionar</button>;
+    else acao = <Contador rotulo={titulo} valor={q} mudar={(n) => mudar(k, n)} max={max} />;
+    return (
+      <div className={`toy${horarioOk && livre && !disponivel && !q ? ' off' : ''}`} style={{ cursor: 'default' }} key={k}>
+        <div className="ph" style={combo ? { background: 'var(--tangbg)' } : undefined}>{foto}</div>
+        {combo && <span className="pill p-warn tag">combo</span>}
+        <div className="tx"><b>{titulo}</b>{desc && <span className="xs muted b">{desc}</span>}<span className="pr">{moeda(preco)}</span><div className="add">{acao}</div></div>
+      </div>
+    );
+  };
+
+  return (
+    <>
+      <Cabecalho />
+      <div className="vt-wrap">
+        {etapa === 'escolher' ? (
+          <>
+            <div className="card">
+              <h3><span className="n">1</span>Quando é a festa?</h3>
+              <div className="f" style={{ marginBottom: 6 }}><label htmlFor="vt_d">Data</label><input id="vt_d" className="in" type="date" min={hojeISO()} value={data} onChange={(e) => setData(e.target.value >= hojeISO() ? e.target.value : '')} /></div>
+              <div className="lbl mt">Horário</div>
+              {faixas.length > 0 && <div className="fxs">{faixas.map((f) => <button key={f.nome + f.inicio} className={ini === f.inicio && fim === f.fim ? 'on' : ''} onClick={() => { setIni(f.inicio); setFim(f.fim); }}>{f.nome}<small>{f.inicio} às {f.fim}</small></button>)}</div>}
+              <div className="row2 mt">
+                <div className="f" style={{ margin: 0 }}><label htmlFor="vt_i">Início</label><input id="vt_i" className="in" type="time" value={ini} onChange={(e) => setIni(e.target.value)} /></div>
+                <div className="f" style={{ margin: 0 }}><label htmlFor="vt_f">Fim</label><input id="vt_f" className="in" type="time" value={fim} onChange={(e) => setFim(e.target.value)} /></div>
+              </div>
+              {ini && fim && toMin(fim) <= toMin(ini) && <div className="aviso mt">O fim precisa ser depois do início.</div>}
+            </div>
+            <div className="card">
+              <h3><span className="n">2</span>Escolha os brinquedos</h3>
+              {v.brinquedos.length ? (
+                <div className="toys">
+                  {v.brinquedos.map((b) => {
+                    const lv = livre?.[b.id] ?? 0, sobra = lv - (sel[b.id] || 0);
+                    return cartao('b:' + b.id, b.nome, b.descricao, precoNaData(b.preco, data, v.regras), <FotoBrinquedo b={b} />, lv > 0, (escolha['b:' + b.id] || 0) + Math.max(0, sobra));
+                  })}
+                </div>
+              ) : <p className="muted b">A locadora ainda está cadastrando os brinquedos. Volte em breve!</p>}
+              {v.combos.length > 0 && (
+                <>
+                  <div className="lbl mt2" style={{ marginBottom: 10 }}>Combos</div>
+                  <div className="toys">
+                    {v.combos.map((c) => {
+                      const cabe = !!livre && c.combo_itens.every((it) => (livre[it.brinquedo_id] ?? 0) - (sel[it.brinquedo_id] || 0) >= it.qtd);
+                      const desc = c.combo_itens.map((it) => `${it.qtd}x ${v.brinquedos.find((b) => b.id === it.brinquedo_id)?.nome ?? ''}`).join(', ');
+                      return cartao('c:' + c.id, c.nome, desc, precoNaData(c.preco, data, v.regras), <Ilustracao c="outro" />, cabe || (escolha['c:' + c.id] || 0) > 0, cabe ? undefined : escolha['c:' + c.id] || 0, true);
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+          </>
+        ) : (
+          <form className="card" onSubmit={enviar} noValidate>
+            <h3><span className="n">3</span>Seus dados</h3>
+            <div className="card" style={{ background: 'var(--soft)', boxShadow: 'none', marginBottom: 16 }}>
+              <div className="b">{maiuscula(fDataL(data))} · {hm(ini)} às {hm(fim)}</div>
+              {linhas.map((l) => <div className="tot sm" key={l.tipo + l.id}><span>{l.qtd}x {l.nome}</span><span>{moeda(l.preco * l.qtd)}</span></div>)}
+              <button type="button" className="link sm mt" onClick={() => setEtapa('escolher')}>Alterar</button>
+            </div>
+            <div className="f"><label htmlFor="vt_n">Seu nome</label><input id="vt_n" className="in" maxLength={80} autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} /></div>
+            <div className="f"><label htmlFor="vt_w">Seu WhatsApp</label><input id="vt_w" className="in" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="(11) 99999-9999" value={whats} onChange={(e) => setWhats(e.target.value)} /></div>
+            <div className="f"><label htmlFor="vt_e">Endereço da festa</label><input id="vt_e" className="in" maxLength={200} autoComplete="street-address" placeholder="Rua, número, bairro, cidade" value={endereco} onChange={(e) => setEndereco(e.target.value)} /></div>
+            <div className="f"><label htmlFor="vt_t">Tipo de evento</label><select id="vt_t" className="in" value={tipo} onChange={(e) => setTipo(e.target.value)}><option value="">—</option>{TIPOS_EVENTO.map((t) => <option key={t}>{t}</option>)}</select></div>
+            <div className="f"><label htmlFor="vt_p">Como prefere pagar?</label>
+              <select id="vt_p" className="in" value={forma} onChange={(e) => setForma(e.target.value as FormaPagamento)}>
+                <option value="pix">Pix{L.pix_desconto ? ` (${String(L.pix_desconto).replace('.', ',')}% de desconto)` : ''}</option>
+                <option value="dinheiro">Dinheiro</option><option value="cartao">Cartão</option><option value="combinar">Combinar com a locadora</option>
+              </select></div>
+            <div className="f"><label htmlFor="vt_o">Observações</label><textarea id="vt_o" className="in" maxLength={400} placeholder="Ex.: festa no salão do condomínio, tem tomada perto" value={obs} onChange={(e) => setObs(e.target.value)} /></div>
+            <div className="hp" aria-hidden="true"><label htmlFor="vt_site">Site</label><input id="vt_site" tabIndex={-1} autoComplete="off" value={isca} onChange={(e) => setIsca(e.target.value)} /></div>
+            {T.desconto_pix > 0 && <><div className="tot muted"><span>Subtotal</span><span>{moeda(T.subtotal)}</span></div><div className="tot muted"><span>Desconto Pix</span><span>− {moeda(T.desconto_pix)}</span></div></>}
+            <div className="tot big"><span>Total</span><span>{moeda(T.total)}</span></div>
+            <p className="hint mt">É um pedido de reserva: os brinquedos ficam guardados para você e a locadora confirma pelo WhatsApp{L.sinal_pct ? `, junto com o sinal de ${String(L.sinal_pct).replace('.', ',')}%` : ''}.</p>
+            <Botao type="submit" carregando={enviando} className="btn tang block mt">Enviar pedido de reserva</Botao>
+          </form>
+        )}
+        <Rodape />
+      </div>
+      {etapa === 'escolher' && nItens > 0 && (
+        <div className="vt-bar"><div className="in3">
+          <div><span className="xs muted b">{nItens} ite{nItens > 1 ? 'ns' : 'm'}</span><b>{moeda(T.subtotal)}</b></div>
+          <button className="btn tang" onClick={() => { setEtapa('dados'); window.scrollTo(0, 0); }}>Continuar</button>
+        </div></div>
+      )}
+    </>
+  );
+}
