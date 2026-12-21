@@ -48,7 +48,8 @@ export function ReservaVer({ id }: { id: string }) {
   const pagoPct = r.total > 0 ? Math.round(((r.total - falta) / r.total) * 100) : 100;
 
   return (
-    <>
+    <div className="rv">
+      <div className="rv-a">
       <section className={`rv-topo tk-${r.status}`}>
         <div className="rv-chips">
           <span className="rv-status">{ROT[r.status]}</span>
@@ -80,6 +81,9 @@ export function ReservaVer({ id }: { id: string }) {
         </div>
       </section>
 
+      {r.obs && <section className="card rv-obs"><h4>Observações</h4><p className="sm" style={{ whiteSpace: 'pre-line' }}>{r.obs}</p></section>}
+      </div>
+      <div className="rv-b">
       <section className="card rv-check">
         <h4>Andamento</h4>
         <Interruptor titulo="Sinal pago" ajuda={moeda(r.sinal)} marcado={r.sinal_pago} mudar={(v) => campo('sinal_pago', v)} />
@@ -87,8 +91,6 @@ export function ReservaVer({ id }: { id: string }) {
         <Interruptor titulo="Entregue" ajuda="Brinquedos montados no local" marcado={r.entregue} mudar={(v) => campo('entregue', v)} />
         <Interruptor titulo="Retirado" ajuda="Brinquedos de volta" marcado={r.retirado} mudar={(v) => campo('retirado', v)} />
       </section>
-
-      {r.obs && <section className="card"><h4>Observações</h4><p className="sm" style={{ whiteSpace: 'pre-line' }}>{r.obs}</p></section>}
 
       <div className="acts-g mt">
         {r.status === 'pre_reserva' && <><button className="btn tang" disabled={ocupado} onClick={() => status('confirmada')}><Ic n="check" />Confirmar</button><button className="btn danger" disabled={ocupado} onClick={() => status('cancelada')}>Recusar</button></>}
@@ -101,7 +103,8 @@ export function ReservaVer({ id }: { id: string }) {
         <Link className="btn soft" href={`/reservas/${id}/editar`}><Ic n="edit" />Editar</Link>
         <button className="btn danger" onClick={excluir}><Ic n="trash" />Excluir</button>
       </div>
+      </div>
       {msg !== null && <FolhaMensagem r={r as Reserva} destaque={msg || undefined} fechar={() => setMsg(null)} />}
-    </>
+    </div>
   );
 }

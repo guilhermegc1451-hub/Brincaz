@@ -39,8 +39,8 @@ export function Agenda() {
   const outras = reservas.filter((r) => r.data === dia && !ATIVAS.includes(r.status)).sort(ordenar);
 
   return (
-    <>
-      <div className="card">
+    <div className="agenda">
+      <div className="card agenda-cal">
         <div className="cal-h">
           <button onClick={() => mudarMes(-1)} aria-label="Mês anterior"><Ic n="chevL" /></button>
           <b>{MESES[m - 1]} {ano}</b>
@@ -53,6 +53,7 @@ export function Agenda() {
         </div>
       </div>
 
+      <div className="agenda-dia" key={dia}>
       <div className="st"><h3>{maiuscula(fDataL(dia))}</h3><button className="btn sm tang" onClick={() => irPara(`/reservas/nova?data=${dia}`)}><Ic n="plus" />Reservar</button></div>
       {doSel.length ? doSel.map((r) => <CartaoReserva key={r.id} r={r} semData />) : <div className="vazio-linha"><span>Nenhuma reserva neste dia.</span></div>}
       {outras.length > 0 && (
@@ -81,6 +82,7 @@ export function Agenda() {
           </div>
         </>
       )}
-    </>
+      </div>
+    </div>
   );
 }

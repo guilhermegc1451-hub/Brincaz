@@ -45,7 +45,7 @@ export function Reservas() {
         ))}
       </div>
       <input className="in mb" type="search" placeholder="Buscar por cliente, endereço ou brinquedo" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar reservas" />
-      {lista.length ? lista.map((r) => <CartaoReserva key={r.id} r={r} />) : (
+      {lista.length ? <div className="tks tks-grade">{lista.map((r) => <CartaoReserva key={r.id} r={r} />)}</div> : (
         <Vazio ilustracao={<Ilustracao c="cama" />} titulo="Nada por aqui"
           texto={reservas.length ? 'Nenhuma reserva neste filtro.' : 'Crie sua primeira reserva ou mande seu link para os clientes.'}
           acao={<button className="btn tang" onClick={() => irPara('/reservas/nova')}><Ic n="plus" />Nova reserva</button>} />
