@@ -45,3 +45,13 @@ App real (React + Vite + TypeScript) com banco e login no Supabase, publicado na
 
 ## Planos
 Ainda não definidos. O campo `plano` da tabela `lojas` aceita `gratis`, `ativo` e `bloqueado` e só pode ser mudado pelo Supabase (Table Editor), nunca pelo navegador.
+
+
+## Conexão com o banco
+
+- O app é um site estático (React) na Vercel. **Não há funções serverless e nenhuma conexão direta com o Postgres.**
+- O navegador fala com a API HTTPS do Supabase (PostgREST). O próprio Supabase mantém um pool pequeno de conexões reaproveitadas, então 1.000 clientes ao mesmo tempo não abrem 1.000 conexões.
+- Um único cliente `supabase` para o app inteiro (`src/lib/supabase.ts`), sem Realtime (sem WebSocket).
+- Toda chamada tem limite de tempo no navegador: 20 s (fotos: 60 s).
+- No banco (`005_limites_conexao.sql`): transação parada é derrubada em 30 s; consultas e esperas de trava têm limite (visitante 3 s, logado 8 s / 5 s).
+- **Se um dia criar função serverless (Vercel `/api`, Edge Function) que conecte direto no Postgres:** use a URL do *Transaction pooler* do Supabase (porta **6543**), crie o cliente fora do handler para reaproveitar, use no máximo 1 conexão por instância e desligue prepared statements (`prepare: false` no postgres.js).

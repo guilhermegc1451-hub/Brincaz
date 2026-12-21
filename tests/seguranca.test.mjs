@@ -16,10 +16,10 @@ await db.exec(`
   grant usage on schema public, auth to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
 `);
-for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql'])
+for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql'])
   await db.exec(readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 // roda de novo: as migrations podem ser executadas mais de uma vez
-for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql'])
+for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql'])
   await db.exec(readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 ok(true, 'Migrations rodam duas vezes sem erro');
 
@@ -162,6 +162,10 @@ ok(adm.length === 10 && adm[0].loja === 'Pula Festa A', 'Admin vê as sugestões
 await como(B, () => q(`update sugestoes set status = 'lida' where id = $1`, [adm[0].id]));
 ok((await q(`select count(*)::int n from sugestoes where status = 'lida'`)).rows[0].n === 1, 'Admin marca sugestão como lida');
 await q(`delete from privado.admins`);
+
+// ---------- Limites de conexão ----------
+const cfg = (await q(`select rolname, rolconfig from pg_roles where rolname in ('anon','authenticated')`)).rows;
+ok(cfg.every((r) => (r.rolconfig || []).some((c) => c.startsWith('statement_timeout')) && (r.rolconfig || []).some((c) => c.startsWith('lock_timeout'))), 'API tem limite de tempo por consulta e por trava');
 
 // ---------- Conta bloqueada ----------
 await q(`update lojas set plano = 'bloqueado' where id = $1`, [idA]);

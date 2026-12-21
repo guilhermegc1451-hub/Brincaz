@@ -9,9 +9,24 @@ const chave = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.tr
 
 export const configurado = Boolean(SUPABASE_URL && chave);
 
+// Toda chamada ao banco passa pela API HTTPS do Supabase (sem conexão direta ao Postgres).
+// Aqui só limitamos o tempo de espera: se a internet do celular travar, o pedido é cancelado
+// em vez de ficar pendurado. Envio de foto tem mais tempo por causa do 4G fraco.
+const LIMITE_MS = 20_000, LIMITE_FOTO_MS = 60_000;
+const fetchComLimite: typeof fetch = (entrada, init) => {
+  const url = typeof entrada === 'string' ? entrada : entrada instanceof URL ? entrada.href : entrada.url;
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(new DOMException('Tempo esgotado', 'TimeoutError')), url.includes('/storage/v1/') ? LIMITE_FOTO_MS : LIMITE_MS);
+  const externo = init?.signal;
+  if (externo) { if (externo.aborted) ctrl.abort(externo.reason); else externo.addEventListener('abort', () => ctrl.abort(externo.reason), { once: true }); }
+  return fetch(entrada, { ...init, signal: ctrl.signal }).finally(() => clearTimeout(t));
+};
+
 // Só a chave pública vai para o navegador. A proteção real está no banco (RLS + funções).
+// Um único cliente para o app inteiro; sem Realtime (nenhuma conexão WebSocket aberta).
 export const supabase = createClient(SUPABASE_URL ?? 'https://invalido.supabase.co', chave ?? 'invalido', {
   auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  global: { fetch: fetchComLimite },
 });
 
 export const urlFoto = (path: string | null | undefined) =>
@@ -68,6 +83,7 @@ export function mensagemErro(e: unknown): string {
     [/ITENS_INVALIDOS/, 'Confira os brinquedos escolhidos.'],
     [/CONFIRMACAO_INVALIDA/, 'Digite EXCLUIR para confirmar.'],
     [/NAO_ENCONTRADO/, 'Não encontrado.'],
+    [/TimeoutError|Tempo esgotado|Failed to fetch|NetworkError/i, 'A conexão demorou demais. Confira sua internet e tente de novo.'],
     [/MUITAS_SUGESTOES/, 'Você já mandou muitas mensagens hoje. Tente de novo amanhã.'],
     [/lojas_slug_key|duplicate key.*slug/i, 'Esse link já está em uso. Escolha outro.'],
     [/lojas_slug_check/i, 'Use só letras minúsculas, números e traço no link (mínimo 3).'],
