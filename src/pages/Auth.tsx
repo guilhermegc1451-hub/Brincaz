@@ -22,9 +22,16 @@ export function Auth({ modo: modoInicial, aoTrocarSenha }: { modo: ModoAuth; aoT
   const [captcha, setCaptcha] = useState<string | null>(null);
   const [erroRobo, setErroRobo] = useState(false);
   const robo = useRef<TurnstileRef>(null);
+  // Quando chega uma verificação nova, some o aviso antigo de "não sou robô".
+  const aoReceberToken = (t: string | null) => {
+    setCaptcha(t);
+    if (t) { setErroRobo(false); setErroGeral((e) => (/robô|verificação/i.test(e) ? '' : e)); }
+  };
   const [erros, setErros] = useState<Record<string, string>>({});
   const [erroGeral, setErroGeral] = useState('');
   const [okMsg, setOkMsg] = useState('');
+  const comRobo = !!TURNSTILE_SITEKEY && modo !== 'nova-senha';
+  const aguardandoRobo = comRobo && !captcha && !erroRobo;
   const [carregando, setCarregando] = useState(false);
   const [falhas, setFalhas] = useState(0);
   const [espera, setEspera] = useState(0);
@@ -62,7 +69,6 @@ export function Auth({ modo: modoInicial, aoTrocarSenha }: { modo: ModoAuth; aoT
     setErros(er);
     if (Object.keys(er).length || espera > 0) return;
 
-    const comRobo = !!TURNSTILE_SITEKEY && modo !== 'nova-senha';
     if (comRobo && !captcha) { setErroGeral(erroRobo ? 'Não foi possível carregar a verificação. Atualize a página.' : 'Aguarde a verificação “não sou robô” terminar.'); return; }
     const captchaToken = comRobo ? captcha ?? undefined : undefined;
     setCarregando(true);
@@ -199,10 +205,10 @@ export function Auth({ modo: modoInicial, aoTrocarSenha }: { modo: ModoAuth; aoT
                 {okMsg && <div className="ok-box" role="status">{okMsg}</div>}
                 {espera > 0 && <div className="aviso" role="status">Muitas tentativas. Tente de novo em {espera}s.</div>}
                 {TURNSTILE_SITEKEY && modo !== 'nova-senha' && (
-                  <Turnstile key={modo} ref={robo} acao={modo === 'criar' ? 'signup' : modo === 'esqueci' ? 'recuperar' : 'login'} onToken={setCaptcha} onErro={() => setErroRobo(true)} />
+                  <Turnstile key={modo} ref={robo} acao={modo === 'criar' ? 'signup' : modo === 'esqueci' ? 'recuperar' : 'login'} onToken={aoReceberToken} onErro={() => setErroRobo(true)} />
                 )}
-                <Botao type="submit" carregando={carregando} disabled={espera > 0} className="btn tang block">
-                  {{ entrar: 'Entrar', criar: 'Criar minha conta', esqueci: 'Enviar link', 'nova-senha': 'Salvar nova senha' }[modo]}
+                <Botao type="submit" carregando={carregando} disabled={espera > 0 || aguardandoRobo} className="btn tang block">
+                  {aguardandoRobo ? 'Verificando…' : { entrar: 'Entrar', criar: 'Criar minha conta', esqueci: 'Enviar link', 'nova-senha': 'Salvar nova senha' }[modo]}
                 </Botao>
               </form>
               {modo === 'esqueci' && <p className="sm muted mt" style={{ textAlign: 'center' }}><button className="link" onClick={() => trocar('entrar')}>Voltar para entrar</button></p>}
