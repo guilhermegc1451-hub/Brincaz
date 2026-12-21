@@ -346,8 +346,8 @@ input[type=checkbox].tg{appearance:none;width:48px;height:28px;border-radius:99p
 .vt-wrap .toys{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
 .vt-wrap .card .card{border-radius:16px}
 .sucesso{text-align:center;padding:30px 20px}
-.sucesso .big{width:90px;height:90px;border-radius:50%;background:var(--tang);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
-.sucesso .big .ic{width:46px;height:46px}
+.sucesso .selo{width:90px;height:90px;border-radius:50%;background:var(--tang);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+.sucesso .selo .ic{width:46px;height:46px}
 @media print{.no-print{display:none}}
 
 /* ===== extras da versão React ===== */

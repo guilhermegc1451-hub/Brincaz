@@ -123,7 +123,7 @@ export function Vitrine({ slug }: { slug: string }) {
       <>
         <Cabecalho curto />
         <div className="vt-wrap"><div className="card sucesso">
-          <div className="big"><Ic n="check" /></div>
+          <div className="selo"><Ic n="check" /></div>
           <h3 style={{ justifyContent: 'center', fontSize: 24 }}>Pedido enviado! 🎉</h3>
           <p className="muted b">Os brinquedos ficaram guardados para {fDataL(pedido.data)}. A {L.nome} vai confirmar com você pelo WhatsApp.</p>
           <div className="tot big" style={{ maxWidth: 300, margin: '16px auto 0' }}><span>Total</span><span>{moeda(pedido.total)}</span></div>
