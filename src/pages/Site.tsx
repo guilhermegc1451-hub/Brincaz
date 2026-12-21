@@ -24,8 +24,10 @@ function Demo() {
   const [blocos, setBlocos] = useState<Bloco[]>([{ quem: 'Ana', ini: 13, fim: 18 }]);
   const [resp, setResp] = useState<{ ok: boolean; texto: string } | null>(null);
   const [tremer, setTremer] = useState<string | null>(null);
+  const [tocou, setTocou] = useState(false);
 
   function tentar(o: (typeof OPCOES)[number]) {
+    setTocou(true);
     const choque = blocos.find((b) => o.ini < b.fim + INTERVALO && b.ini < o.fim + INTERVALO);
     if (choque) {
       setResp({ ok: false, texto: `Bloqueado. O pula-pula está com ${choque.quem === 'Bruno' ? 'o' : 'a'} ${choque.quem} das ${h(choque.ini)} às ${h(choque.fim)}${o.ini >= choque.fim ? ', e precisa de 1h para desmontar' : ''}.` });
@@ -62,7 +64,7 @@ function Demo() {
       <p className="demo-pede">O Bruno quer o mesmo pula-pula. Em qual horário você tenta?</p>
       <div className="demo-opcoes">
         {OPCOES.map((o) => (
-          <button key={o.rotulo} type="button" onClick={() => tentar(o)} disabled={!livres.includes(o)}>
+          <button key={o.rotulo} type="button" className={!tocou && o.rotulo === 'Tarde' ? 'dica' : undefined} onClick={() => tentar(o)} disabled={!livres.includes(o)}>
             <b>{o.rotulo}</b><span>{h(o.ini)} às {h(o.fim)}</span>
           </button>
         ))}
@@ -101,6 +103,18 @@ export function Site({ logado }: { logado: boolean }) {
   useEffect(() => { document.title = 'BRINCAZ — Agenda e reservas para locadora de brinquedos'; }, []);
   const cta = logado ? '/hoje' : '/criar-conta';
   const ctaTexto = logado ? 'Abrir meu painel' : 'Criar minha conta';
+  const raiz = useRef<HTMLDivElement>(null);
+  const [anima, setAnima] = useState(false);
+  useEffect(() => {
+    const el = raiz.current;
+    if (!el || !('IntersectionObserver' in window)) return;
+    setAnima(true);
+    const io = new IntersectionObserver((itens) => itens.forEach((i) => {
+      if (i.isIntersecting) { i.target.classList.add('vis'); io.unobserve(i.target); }
+    }), { rootMargin: '0px 0px -12% 0px', threshold: 0.15 });
+    el.querySelectorAll('[data-revela]').forEach((n) => io.observe(n));
+    return () => io.disconnect();
+  }, []);
   const heroRef = useRef<HTMLElement>(null);
   const [barra, setBarra] = useState(false);
   useEffect(() => {
@@ -112,7 +126,7 @@ export function Site({ logado }: { logado: boolean }) {
   }, []);
 
   return (
-    <div className="lp">
+    <div className={`lp${anima ? ' anima' : ''}`} ref={raiz}>
       <nav className="lp-nav"><div className="in2">
         <Link href="/" aria-label="BRINCAZ, início"><Logo /></Link>
         <div className="flex">
@@ -140,7 +154,7 @@ export function Site({ logado }: { logado: boolean }) {
 
       <section className="lp-sec lp-dores">
         <h2>A locadora cresce e o caderno não dá mais conta.</h2>
-        <div className="dores2">
+        <div className="dores2" data-revela>
           <figure><blockquote>Tem o tobogã pro dia 14?</blockquote><figcaption>E lá vai você procurar no caderno, no print e no áudio antigo.</figcaption></figure>
           <figure><blockquote>Esse cliente já pagou o sinal?</blockquote><figcaption>Endereço num print, Pix em outro, horário no áudio.</figcaption></figure>
           <figure><blockquote>Aluguei o pula-pula duas vezes.</blockquote><figcaption>Dois clientes na mesma data. Alguém fica sem brinquedo.</figcaption></figure>
@@ -149,7 +163,7 @@ export function Site({ logado }: { logado: boolean }) {
 
       <section className="lp-sec" id="como">
         <h2>Comece em três passos</h2>
-        <ol className="passos2">
+        <ol className="passos2" data-revela>
           <li><span className="nb">1</span><div><h3>Cadastre seus brinquedos</h3><p>Foto, preço e quantos iguais você tem.</p></div></li>
           <li><span className="nb">2</span><div><h3>Mande seu link</h3><p>Coloque na bio do Instagram e no WhatsApp. O cliente escolhe a data e faz o pedido.</p></div></li>
           <li><span className="nb">3</span><div><h3>Confirme e entregue</h3><p>Confirme com uma mensagem pronta e siga a lista de entregas do dia.</p></div></li>
@@ -158,7 +172,7 @@ export function Site({ logado }: { logado: boolean }) {
 
       <section className="lp-sec">
         <h2>Da reserva à retirada do brinquedo</h2>
-        <div className="momentos">
+        <div className="momentos" data-revela>
           {MOMENTOS.map((m) => (
             <div key={m.titulo} className="momento">
               <h3>{m.titulo}</h3>
@@ -174,7 +188,7 @@ export function Site({ logado }: { logado: boolean }) {
           <p className="lp-sub">Escolha a mensagem e ela abre no WhatsApp já preenchida. Você pode editar os textos do seu jeito.</p>
           <ul className="tpl2">{MENSAGENS_PADRAO.map((m) => <li key={m.titulo}>{m.titulo}</li>)}</ul>
         </div>
-        <div className="chat" aria-label="Exemplo de mensagem pronta">
+        <div className="chat" data-revela aria-label="Exemplo de mensagem pronta">
           <div className="bolha eu">{'Oi, Ana! Sua reserva está confirmada 🎉\n\n📅 sábado, 13/12\n⏰ 13:00 às 18:00\n🎈 1x Pula-pula castelo'}<small>exemplo</small></div>
           <div className="bolha">Perfeito, obrigada!<small>exemplo</small></div>
           <div className="bolha eu">Passando para lembrar: amanhã a gente leva os brinquedos. Vai ter alguém para receber a equipe?<small>exemplo</small></div>
@@ -183,7 +197,7 @@ export function Site({ logado }: { logado: boolean }) {
 
       <section className="lp-sec lp-seg">
         <h2>Seus dados ficam só com você</h2>
-        <ul>
+        <ul data-revela>
           <li><Ic n="shield" /><span><b>Cada locadora só vê os próprios dados.</b> A separação é feita no banco de dados, não só na tela.</span></li>
           <li><Ic n="money" /><span><b>Preço calculado no servidor.</b> Ninguém consegue mandar um valor falso pelo link.</span></li>
           <li><Ic n="agenda" /><span><b>Agenda conferida no servidor.</b> Mesmo com dois pedidos ao mesmo tempo, o brinquedo não sai duas vezes.</span></li>
@@ -192,7 +206,7 @@ export function Site({ logado }: { logado: boolean }) {
 
       <section className="lp-sec" id="planos">
         <h2>Comece grátis. Assine quando a agenda encher.</h2>
-        <div className="lp-planos">
+        <div className="lp-planos" data-revela>
           <article>
             <h3>Grátis</h3>
             <p className="lp-preco">R$ 0<span>para sempre</span></p>

@@ -393,12 +393,24 @@ input[type=checkbox].tg{appearance:none;width:48px;height:28px;border-radius:99p
 @media print{.no-print{display:none}}
 
 /* ===== extras da versão React ===== */
-.splash{position:fixed;inset:0;background:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;transition:opacity .45s,visibility .45s}
+.splash{position:fixed;inset:0;background:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;transition:opacity .4s cubic-bezier(.23,1,.32,1),visibility .4s}
 .splash.saindo{opacity:0;visibility:hidden}
-.splash .sym{width:110px;height:110px}
-.splash .ball{animation:quica .5s cubic-bezier(.3,0,.7,1) infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
-.splash .sombra{width:44px;height:8px;border-radius:50%;background:rgba(0,0,0,.25);margin-top:-6px;animation:sombra .5s cubic-bezier(.3,0,.7,1) infinite alternate}
-.splash .lt{color:#a9b2cf;margin-top:10px;font-weight:800;letter-spacing:.04em;font-size:13px;text-transform:uppercase}
+.splash-marca{transition:transform .4s cubic-bezier(.23,1,.32,1)}
+.splash.saindo .splash-marca{transform:scale(1.12)}
+.splash-sym{width:96px;height:96px;display:block;overflow:visible}
+.splash-bola{transform-box:fill-box;transform-origin:50% 100%;animation:sp-quica .9s infinite}
+.splash-b{transform-box:fill-box;transform-origin:50% 100%;animation:sp-b .9s infinite}
+@keyframes sp-quica{
+  0%,100%{transform:translateY(0) scale(1.14,.84);animation-timing-function:cubic-bezier(.23,1,.32,1)}
+  10%,90%{transform:translateY(-10%) scale(.95,1.07)}
+  50%{transform:translateY(-105%) scale(1,1);animation-timing-function:cubic-bezier(.55,0,.75,.2)}
+}
+@keyframes sp-b{0%,100%{transform:scaleY(.975)}8%,92%{transform:scaleY(1)}}
+.splash-txt{color:#aeb8d8;margin-top:18px;font-weight:700;font-size:14px}
+.splash-txt i{font-style:normal;animation:sp-ponto 1.2s infinite;opacity:.25}
+.splash-txt i:nth-child(2){animation-delay:.2s}.splash-txt i:nth-child(3){animation-delay:.4s}
+@keyframes sp-ponto{0%,60%,100%{opacity:.25}30%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.splash-bola,.splash-b,.splash-txt i{animation:none}.splash.saindo .splash-marca{transform:none}}
 .logo-img{display:block;height:34px;width:auto}
 .vt-foot img{height:16px;width:auto;vertical-align:middle}
 .foot img{height:26px;width:auto}
@@ -723,3 +735,48 @@ button,[role="button"],.btn,.chip,.bottom a,.nv,.tk-pe{-webkit-user-select:none;
 @media(hover:hover) and (pointer:fine){.btn-google:hover{border-color:#c5cbe0}}
 .ou{display:flex;align-items:center;gap:12px;margin:18px 0 14px;color:var(--muted);font-size:13px;font-weight:700}
 .ou::before,.ou::after{content:'';flex:1;height:1px;background:var(--line)}
+
+/* ================= ANIMAÇÕES DA PÁGINA DE VENDAS ================= */
+:root{--eo:cubic-bezier(.23,1,.32,1)}
+/* Topo: entra em sequência enquanto a abertura some */
+.lp-hero-txt>*{animation:lp-sobe .7s var(--eo) both}
+.lp-hero-txt>:nth-child(1){animation-delay:.15s}.lp-hero-txt>:nth-child(2){animation-delay:.22s}
+.lp-hero-txt>:nth-child(3){animation-delay:.29s}.lp-hero-txt>:nth-child(4){animation-delay:.36s}.lp-hero-txt>:nth-child(5){animation-delay:.43s}
+.lp-hero-demo{animation:lp-demo .8s var(--eo) .45s both}
+@keyframes lp-sobe{from{opacity:0;transform:translateY(16px)}}
+@keyframes lp-demo{from{opacity:0;transform:translateY(28px) scale(.97)}}
+/* A bola laranja cai e quica, como na logo */
+.lp-hero::before{animation:lp-bola 1.2s .1s both}
+@keyframes lp-bola{
+  0%{transform:translateY(-120%);animation-timing-function:cubic-bezier(.55,0,.75,.2)}
+  45%{transform:translateY(0) scale(1.06,.92);animation-timing-function:cubic-bezier(.23,1,.32,1)}
+  65%{transform:translateY(-9%) scale(.99,1.01);animation-timing-function:cubic-bezier(.55,0,.75,.2)}
+  82%{transform:translateY(0) scale(1.02,.97);animation-timing-function:cubic-bezier(.23,1,.32,1)}
+  100%{transform:none}
+}
+/* Convite para tocar na demonstração */
+.demo-opcoes button.dica{animation:lp-dica 1.6s var(--eo) 1.4s 3}
+@keyframes lp-dica{0%{box-shadow:inset 0 0 0 1.5px var(--line),0 0 0 0 rgba(255,106,43,.55)}70%{box-shadow:inset 0 0 0 2px var(--tang),0 0 0 12px rgba(255,106,43,0)}100%{box-shadow:inset 0 0 0 1.5px var(--line),0 0 0 0 rgba(255,106,43,0)}}
+/* Conteúdo que aparece ao rolar: em grupo, um depois do outro */
+.lp.anima [data-revela]>*{opacity:0;transform:translateY(18px);transition:opacity .6s var(--eo),transform .6s var(--eo)}
+.lp.anima [data-revela].vis>*{opacity:1;transform:none}
+.lp.anima [data-revela].vis>:nth-child(2){transition-delay:.08s}
+.lp.anima [data-revela].vis>:nth-child(3){transition-delay:.16s}
+.lp.anima [data-revela].vis>:nth-child(4){transition-delay:.24s}
+/* Mensagens chegando uma de cada vez */
+.lp.anima .chat[data-revela]>*{transform:translateY(10px) scale(.96);transform-origin:right bottom}
+.lp.anima .chat[data-revela]>:not(.eu){transform-origin:left bottom}
+.lp.anima .chat[data-revela].vis>*{transform:none}
+.lp.anima .chat[data-revela].vis>:nth-child(2){transition-delay:.7s}
+.lp.anima .chat[data-revela].vis>:nth-child(3){transition-delay:1.4s}
+/* Botão principal: resposta ao mouse (só com mouse) */
+.lp-btn{transition:transform .16s var(--eo),box-shadow .16s var(--eo)}
+@media(hover:hover) and (pointer:fine){.lp-btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(255,106,43,.35)}}
+.lp-btn:active{transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){
+  .lp-hero-txt>*,.lp-hero-demo,.lp-hero::before{animation:lp-fade .4s both}
+  @keyframes lp-fade{from{opacity:0}}
+  .demo-opcoes button.dica{animation:none}
+  .lp.anima [data-revela]>*,.lp.anima .chat[data-revela]>*{transform:none!important;transition:opacity .3s}
+  .lp-btn:hover{transform:none}
+}

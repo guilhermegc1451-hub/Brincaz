@@ -53,8 +53,8 @@ export function App() {
     const inicio = Date.now();
     supabase.auth.getSession().then(({ data }) => {
       setSessao(data.session);
-      const resto = Math.max(0, 1100 - (Date.now() - inicio));
-      setTimeout(() => { setPronto(true); setSplashSaindo(true); setTimeout(() => setSplashFora(true), 450); }, resto);
+      const resto = Math.max(0, 600 - (Date.now() - inicio));
+      setTimeout(() => { setPronto(true); setSplashSaindo(true); setTimeout(() => setSplashFora(true), 400); }, resto);
     });
     const { data } = supabase.auth.onAuthStateChange((evento, s) => {
       setSessao(s);

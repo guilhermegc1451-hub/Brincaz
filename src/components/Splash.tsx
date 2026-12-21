@@ -1,12 +1,14 @@
-import { Simbolo } from './Marca';
-
-// Tela de carregamento: o símbolo com a bola quicando.
+// Tela de carregamento: a bola da logo quica em cima do "B" (igual à tela que aparece antes do site carregar, em index.html).
 export function Splash({ saindo, texto = 'Carregando' }: { saindo?: boolean; texto?: string }) {
   return (
-    <div className={`splash${saindo ? ' saindo' : ''}`} role="status" aria-label="Carregando o BRINCAZ">
-      <Simbolo branco quicando className="sym" />
-      <div className="sombra" aria-hidden="true" />
-      <div className="lt">{texto}</div>
+    <div className={`splash${saindo ? ' saindo' : ''}`} role="status" aria-label={`${texto} o BRINCAZ`}>
+      <div className="splash-marca">
+        <svg className="splash-sym" viewBox="0 0 256 256" aria-hidden="true">
+          <path className="splash-b" fill="#FFFFFF" d="M83.66 52.44L106.77 52.44L106.77 136.3L143.34 136.3C165.67 136.3 183.77 154.4 183.77 176.73L183.77 177.57C183.77 199.9 165.67 218 143.34 218L83.66 218C77.28 218 72.11 212.83 72.11 206.45L72.11 63.99C72.11 57.61 77.28 52.44 83.66 52.44ZM115.43 163.25C110.64 163.25 106.77 167.13 106.77 171.91L106.77 182.39C106.77 187.17 110.64 191.05 115.43 191.05L137.57 191.05C145.57 191.05 152.14 184.95 152.9 177.15C152.94 177.64 152.97 178.14 152.97 178.65L152.97 175.65C152.97 176.15 152.94 176.65 152.9 177.15C152.14 169.35 145.57 163.25 137.57 163.25Z" />
+          <path className="splash-bola" fill="#FF6A2B" d="M183.89 71.27C183.89 89.64 168.99 104.53 150.62 104.53C132.25 104.53 117.35 89.64 117.35 71.27C117.35 52.89 132.25 38 150.62 38C168.99 38 183.89 52.89 183.89 71.27Z" />
+        </svg>
+      </div>
+      <p className="splash-txt">{texto}<span aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>
     </div>
   );
 }
