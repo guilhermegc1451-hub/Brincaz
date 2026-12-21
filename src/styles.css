@@ -715,3 +715,11 @@ button,[role="button"],.btn,.chip,.bottom a,.nv,.tk-pe{-webkit-user-select:none;
 .in-prefixo span{font-weight:800;color:var(--muted)}
 .in-prefixo .in{border:0!important;box-shadow:none!important;background:transparent;padding-left:4px}
 .aparencia h4{font-family:var(--fd);font-size:18px}
+
+/* Entrar com Google */
+.btn-google{width:100%;height:52px;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;border:1.5px solid var(--line);border-radius:14px;font-weight:800;font-size:16px;color:#1f1f1f;transition:transform .1s,border-color .15s}
+.btn-google:active{transform:scale(.98)}
+.btn-google[disabled]{opacity:.6}
+@media(hover:hover) and (pointer:fine){.btn-google:hover{border-color:#c5cbe0}}
+.ou{display:flex;align-items:center;gap:12px;margin:18px 0 14px;color:var(--muted);font-size:13px;font-weight:700}
+.ou::before,.ou::after{content:'';flex:1;height:1px;background:var(--line)}

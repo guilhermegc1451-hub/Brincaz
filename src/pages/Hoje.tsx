@@ -25,6 +25,7 @@ export function Hoje() {
   const h = new Date().getHours();
   const saud = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
   const passos: [boolean, string, string][] = [
+    [!!loja && loja.nome !== 'Minha locadora' && !!loja.whatsapp, 'Coloque o nome da locadora e seu WhatsApp', '/ajustes'],
     [brinquedos.length > 0, 'Cadastre seus brinquedos', '/brinquedos'],
     [!!loja?.pix_chave, 'Coloque sua chave Pix', '/ajustes'],
     [reservas.length > 0, 'Faça ou receba a primeira reserva', '/link'],
