@@ -28,7 +28,7 @@ export function DadosProvider({ email, children }: { email: string; children: Re
   const recarregar = useCallback(async () => {
     const desde = addDias(hojeISO(), -400);
     const [l, b, c, rg, cl, rs, m] = await Promise.all([
-      supabase.from('lojas').select('id, nome, slug, whatsapp, cidade, pix_chave, pix_desconto, sinal_pct, intervalo_min, faixas, contrato, boas_vindas, plano').limit(1).maybeSingle(),
+      supabase.from('lojas').select('id, nome, slug, whatsapp, cidade, pix_chave, pix_desconto, sinal_pct, intervalo_min, faixas, contrato, boas_vindas, plano, plano_ate').limit(1).maybeSingle(),
       supabase.from('brinquedos').select('id, nome, categoria, descricao, preco, quantidade, foto_path, ativo, manutencao').order('nome'),
       supabase.from('combos').select('id, nome, descricao, preco, ativo, combo_itens(brinquedo_id, qtd)').order('nome'),
       supabase.from('regras_preco').select('id, nome, dias_semana, inicio, fim, ajuste_pct, ativo').order('criado_em'),

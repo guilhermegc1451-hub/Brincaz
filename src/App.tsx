@@ -11,7 +11,7 @@ import { useAviso } from './components/UI';
 import { Site } from './pages/Site';
 import { Auth, type ModoAuth } from './pages/Auth';
 import { Vitrine } from './pages/Vitrine';
-import { Privacidade, Termos } from './pages/Legal';
+import { Privacidade, Reembolso, Termos } from './pages/Legal';
 import { Hoje } from './pages/Hoje';
 import { Agenda } from './pages/Agenda';
 import { Reservas } from './pages/Reservas';
@@ -27,6 +27,7 @@ import { MeuLink } from './pages/MeuLink';
 import { Ajustes } from './pages/Ajustes';
 import { Mais } from './pages/Mais';
 import { Sugestoes } from './pages/Sugestoes';
+import { Planos } from './pages/Planos';
 import { FolhaAjuda } from './components/Ajuda';
 import { FolhaSugestao } from './components/Sugestao';
 
@@ -77,6 +78,7 @@ export function App() {
   if (slug !== null) return <><Vitrine slug={slug} /><AvisoCookies /></>;
   if (caminho === '/privacidade') return <Privacidade />;
   if (caminho === '/termos') return <Termos />;
+  if (caminho === '/reembolso') return <Reembolso />;
 
   let conteudo: ReactNode = null;
   if (pronto) {
@@ -122,9 +124,9 @@ const MENU: { href: string; rotulo: string; ic: NomeIcone; telas: string[]; baix
 const TITULOS: Record<string, string> = {
   hoje: 'Hoje', agenda: 'Agenda', reservas: 'Reservas', reserva: 'Reserva', nova: 'Nova reserva', editar: 'Editar reserva', contrato: 'Contrato',
   brinquedos: 'Brinquedos', combos: 'Combos', precos: 'Preços especiais', clientes: 'Clientes', mensagens: 'Mensagens prontas',
-  link: 'Meu link de reservas', ajustes: 'Ajustes', mais: 'Mais', sugestoes: 'Sugestões recebidas',
+  link: 'Meu link de reservas', ajustes: 'Ajustes', mais: 'Mais', sugestoes: 'Sugestões recebidas', planos: 'Planos',
 };
-const VOLTAR: Record<string, string> = { reserva: '/reservas', nova: '/reservas', editar: '', contrato: '', combos: '/mais', precos: '/mais', clientes: '/mais', mensagens: '/mais', link: '/mais', ajustes: '/mais', sugestoes: '/mais' };
+const VOLTAR: Record<string, string> = { reserva: '/reservas', nova: '/reservas', editar: '', contrato: '', combos: '/mais', precos: '/mais', clientes: '/mais', mensagens: '/mais', link: '/mais', ajustes: '/mais', sugestoes: '/mais', planos: '/mais' };
 
 async function sair() {
   if (!confirm('Sair da sua conta?')) return;
@@ -168,6 +170,7 @@ function Painel() {
     case 'ajustes': pagina = <Ajustes />; break;
     case 'mais': pagina = <Mais />; break;
     case 'sugestoes': pagina = <Sugestoes />; break;
+    case 'planos': pagina = <Planos />; break;
     default: pagina = <Hoje />;
   }
   const voltar = tela.nome === 'editar' || tela.nome === 'contrato' ? `/reservas/${tela.id}` : VOLTAR[tela.nome];

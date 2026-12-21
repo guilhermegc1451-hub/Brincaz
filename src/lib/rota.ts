@@ -27,9 +27,9 @@ export type Tela =
   | { nome: 'hoje' } | { nome: 'agenda' } | { nome: 'reservas' }
   | { nome: 'reserva'; id: string } | { nome: 'nova' } | { nome: 'editar'; id: string } | { nome: 'contrato'; id: string }
   | { nome: 'brinquedos' } | { nome: 'combos' } | { nome: 'precos' } | { nome: 'clientes' } | { nome: 'mensagens' }
-  | { nome: 'link' } | { nome: 'ajustes' } | { nome: 'mais' } | { nome: 'sugestoes' };
+  | { nome: 'link' } | { nome: 'ajustes' } | { nome: 'mais' } | { nome: 'sugestoes' } | { nome: 'planos' };
 
-export const TELAS_PAINEL = ['hoje', 'agenda', 'reservas', 'brinquedos', 'combos', 'precos', 'clientes', 'mensagens', 'link', 'ajustes', 'mais', 'sugestoes'];
+export const TELAS_PAINEL = ['hoje', 'agenda', 'reservas', 'brinquedos', 'combos', 'precos', 'clientes', 'mensagens', 'link', 'ajustes', 'mais', 'sugestoes', 'planos'];
 
 export function lerTela(caminho: string): Tela | null {
   const p = caminho.split('/').filter(Boolean);

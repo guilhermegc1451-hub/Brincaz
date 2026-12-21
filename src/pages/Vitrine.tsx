@@ -9,9 +9,9 @@ import { Botao, Contador, useAviso } from '../components/UI';
 import { Ic } from '../components/Icones';
 import { TIPOS_EVENTO } from './ReservaEditor';
 
-interface LojaPublica { nome: string; slug: string; whatsapp: string | null; cidade: string | null; pix_desconto: number; sinal_pct: number; intervalo_min: number; faixas: Faixa[]; boas_vindas: string | null }
+interface LojaPublica { nome: string; slug: string; whatsapp: string | null; cidade: string | null; pix_desconto: number; sinal_pct: number; intervalo_min: number; faixas: Faixa[]; boas_vindas: string | null; pedido_whatsapp?: boolean }
 interface DadosVitrine { loja: LojaPublica; brinquedos: Brinquedo[]; combos: Combo[]; regras: Regra[] }
-interface Pedido { nome: string; data: string; ini: string; fim: string; itens: string; endereco: string; total: number }
+interface Pedido { nome: string; data: string; ini: string; fim: string; itens: string; endereco: string; total: number; porWhats?: boolean; extra?: string }
 
 export function Vitrine({ slug }: { slug: string }) {
   const avisar = useAviso();
@@ -89,6 +89,11 @@ export function Vitrine({ slug }: { slug: string }) {
     if (!telefoneValido(whats)) return avisar('Digite seu WhatsApp com DDD.', true);
     if (endereco.trim().length < 5) return avisar('Digite o endereço da festa.', true);
     if (!linhas.length) return avisar('Escolha pelo menos um brinquedo.', true);
+    const base: Pedido = { nome: nome.trim(), data, ini, fim, itens: linhas.map((l) => `${l.qtd}x ${l.nome}`).join(', '), endereco: endereco.trim(), total: T.total };
+    const extra = [tipo && `Evento: ${tipo}`, `Pagamento: ${({ pix: 'Pix', dinheiro: 'Dinheiro', cartao: 'Cartão', combinar: 'Combinar' } as Record<string, string>)[forma] ?? forma}`, obs.trim() && `Obs.: ${obs.trim()}`].filter(Boolean).join('\n');
+    const porWhats = () => { setPedido({ ...base, porWhats: true, extra }); setEtapa('ok'); window.scrollTo(0, 0); };
+    // Locadora no limite do plano Grátis: o pedido segue pelo WhatsApp dela.
+    if (L.pedido_whatsapp) return porWhats();
     setEnviando(true);
     const { data: res, error } = await supabase.rpc('vitrine_reservar', {
       p_slug: slug,
@@ -100,8 +105,9 @@ export function Vitrine({ slug }: { slug: string }) {
     });
     setEnviando(false);
     if (error) return avisar(mensagemErro(error), true);
-    const total = Number((res as { total?: number })?.total ?? T.total);
-    setPedido({ nome: nome.trim(), data, ini, fim, itens: linhas.map((l) => `${l.qtd}x ${l.nome}`).join(', '), endereco: endereco.trim(), total });
+    const r = (res ?? {}) as { total?: number; whatsapp?: boolean };
+    if (r.whatsapp) return porWhats();
+    setPedido({ ...base, total: Number(r.total ?? T.total) });
     setEtapa('ok');
     window.scrollTo(0, 0);
   }
@@ -118,16 +124,29 @@ export function Vitrine({ slug }: { slug: string }) {
   const Rodape = () => <div className="vt-foot"><a href="/" target="_blank" rel="noopener">Feito com <Logo altura={16} /></a></div>;
 
   if (etapa === 'ok' && pedido) {
-    const msg = `Oi! Acabei de fazer um pedido de reserva pelo link 🎈\n\nNome: ${pedido.nome}\nData: ${fDataL(pedido.data)}\nHorário: ${pedido.ini} às ${pedido.fim}\nItens: ${pedido.itens}\nEndereço: ${pedido.endereco}\nTotal: ${moeda(pedido.total)}`;
+    const msg = pedido.porWhats
+      ? `Oi! Quero fazer um pedido de reserva 🎈\n\nNome: ${pedido.nome}\nData: ${fDataL(pedido.data)}\nHorário: ${pedido.ini} às ${pedido.fim}\nItens: ${pedido.itens}\nEndereço: ${pedido.endereco}\n${pedido.extra ? pedido.extra + '\n' : ''}Total: ${moeda(pedido.total)}`
+      : `Oi! Acabei de fazer um pedido de reserva pelo link 🎈\n\nNome: ${pedido.nome}\nData: ${fDataL(pedido.data)}\nHorário: ${pedido.ini} às ${pedido.fim}\nItens: ${pedido.itens}\nEndereço: ${pedido.endereco}\nTotal: ${moeda(pedido.total)}`;
     return (
       <>
         <Cabecalho curto />
         <div className="vt-wrap"><div className="card sucesso">
-          <div className="selo"><Ic n="check" /></div>
-          <h3 style={{ justifyContent: 'center', fontSize: 24 }}>Pedido enviado! 🎉</h3>
-          <p className="muted b">Os brinquedos ficaram guardados para {fDataL(pedido.data)}. A {L.nome} vai confirmar com você pelo WhatsApp.</p>
+          <div className="selo"><Ic n={pedido.porWhats ? 'wa' : 'check'} /></div>
+          {pedido.porWhats ? (
+            <>
+              <h3 style={{ justifyContent: 'center', fontSize: 24 }}>Falta só enviar</h3>
+              <p className="muted b">Toque no botão abaixo para mandar o pedido para {L.nome} no WhatsApp. A locadora confirma a data com você por lá.</p>
+            </>
+          ) : (
+            <>
+              <h3 style={{ justifyContent: 'center', fontSize: 24 }}>Pedido enviado! 🎉</h3>
+              <p className="muted b">Os brinquedos ficaram guardados para {fDataL(pedido.data)}. A {L.nome} vai confirmar com você pelo WhatsApp.</p>
+            </>
+          )}
           <div className="tot big" style={{ maxWidth: 300, margin: '16px auto 0' }}><span>Total</span><span>{moeda(pedido.total)}</span></div>
-          {L.whatsapp && <a className="btn tang block mt2" href={linkWhatsApp(L.whatsapp, msg)} target="_blank" rel="noopener noreferrer"><Ic n="wa" />Avisar a locadora no WhatsApp</a>}
+          {L.whatsapp
+            ? <a className="btn tang block mt2" href={linkWhatsApp(L.whatsapp, msg)} target="_blank" rel="noopener noreferrer"><Ic n="wa" />{pedido.porWhats ? 'Enviar pedido no WhatsApp' : 'Avisar a locadora no WhatsApp'}</a>
+            : pedido.porWhats && <p className="hint mt2">Esta locadora não cadastrou WhatsApp. Entre em contato com ela diretamente.</p>}
           <button className="btn ghost block mt" onClick={() => { setEscolha({}); setEtapa('escolher'); setPedido(null); }}>Fazer outro pedido</button>
         </div><Rodape /></div>
       </>
@@ -213,8 +232,8 @@ export function Vitrine({ slug }: { slug: string }) {
             <div className="hp" aria-hidden="true"><label htmlFor="vt_site">Site</label><input id="vt_site" tabIndex={-1} autoComplete="off" value={isca} onChange={(e) => setIsca(e.target.value)} /></div>
             {T.desconto_pix > 0 && <><div className="tot muted"><span>Subtotal</span><span>{moeda(T.subtotal)}</span></div><div className="tot muted"><span>Desconto Pix</span><span>− {moeda(T.desconto_pix)}</span></div></>}
             <div className="tot big"><span>Total</span><span>{moeda(T.total)}</span></div>
-            <p className="hint mt">É um pedido de reserva: os brinquedos ficam guardados para você e a locadora confirma pelo WhatsApp{L.sinal_pct ? `, junto com o sinal de ${String(L.sinal_pct).replace('.', ',')}%` : ''}.</p>
-            <Botao type="submit" carregando={enviando} className="btn tang block mt">Enviar pedido de reserva</Botao>
+            <p className="hint mt">{L.pedido_whatsapp ? 'O pedido vai pelo WhatsApp da locadora, que confirma a data com você' : 'É um pedido de reserva: os brinquedos ficam guardados para você e a locadora confirma pelo WhatsApp'}{L.sinal_pct ? `, junto com o sinal de ${String(L.sinal_pct).replace('.', ',')}%` : ''}.</p>
+            <Botao type="submit" carregando={enviando} className="btn tang block mt">{L.pedido_whatsapp ? 'Continuar no WhatsApp' : 'Enviar pedido de reserva'}</Botao>
           </form>
         )}
         <Rodape />

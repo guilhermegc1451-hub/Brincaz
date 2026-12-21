@@ -6,6 +6,7 @@ import { Logo } from '../components/Marca';
 import { MENSAGENS_PADRAO } from '../lib/mensagens';
 import { PERGUNTAS } from '../lib/ajuda';
 import { linkWhatsApp } from '../lib/formato';
+import { LIMITE, PRECO, precoTexto } from '../lib/planos';
 
 /* ---------- Demonstração: tente alugar o mesmo brinquedo duas vezes ---------- */
 type Bloco = { quem: string; ini: number; fim: number; novo?: boolean };
@@ -188,6 +189,44 @@ export function Site({ logado }: { logado: boolean }) {
         </ul>
       </section>
 
+      <section className="lp-sec" id="planos">
+        <h2>Comece grátis. Assine quando a agenda encher.</h2>
+        <div className="lp-planos">
+          <article>
+            <h3>Grátis</h3>
+            <p className="lp-preco">R$ 0<span>para sempre</span></p>
+            <ul>
+              <li>Até {LIMITE.brinquedos} brinquedos</li>
+              <li>Até {LIMITE.reservas} reservas por mês</li>
+              <li>Link de reservas e mensagens prontas</li>
+              <li>No limite, os pedidos chegam pelo seu WhatsApp</li>
+            </ul>
+            <Link className="btn ghost block" href={cta}>{logado ? 'Abrir painel' : 'Começar grátis'}</Link>
+          </article>
+          <article>
+            <h3>Mensal</h3>
+            <p className="lp-preco">{precoTexto(PRECO.mensal)}<span>por mês</span></p>
+            <ul>
+              <li>Brinquedos sem limite</li>
+              <li>Reservas sem limite</li>
+              <li>Cancele quando quiser</li>
+            </ul>
+            <Link className="btn block" href={cta}>{logado ? 'Abrir painel' : 'Criar conta'}</Link>
+          </article>
+          <article className="lp-plano-vit">
+            <h3>Vitalício</h3>
+            <p className="lp-preco">{precoTexto(PRECO.vitalicio)}<span>uma vez só</span></p>
+            <ul>
+              <li>Tudo do Mensal</li>
+              <li>Sem mensalidade</li>
+              <li>Custa menos que 10 meses do Mensal</li>
+            </ul>
+            <Link className="btn tang block" href={cta}>{logado ? 'Abrir painel' : 'Criar conta'}</Link>
+          </article>
+        </div>
+        <p className="lp-sub">Pagamento pela Stripe. Desistiu em até 7 dias? Devolvemos 100%. <Link className="link" href="/reembolso">Política de reembolso</Link></p>
+      </section>
+
       <section className="lp-sec">
         <h2>Perguntas frequentes</h2>
         <div className="faq2">
@@ -210,6 +249,7 @@ export function Site({ logado }: { logado: boolean }) {
           <Link className="link" href="/criar-conta">Criar conta</Link>
           <Link className="link" href="/privacidade">Privacidade</Link>
           <Link className="link" href="/termos">Termos</Link>
+          <Link className="link" href="/reembolso">Reembolso</Link>
           {WHATSAPP_SUPORTE && <a className="link" href={linkWhatsApp(WHATSAPP_SUPORTE, 'Oi! Quero saber mais sobre o BRINCAZ.')} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
         </div>
       </footer>

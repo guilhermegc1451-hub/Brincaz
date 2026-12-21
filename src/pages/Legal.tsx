@@ -26,6 +26,8 @@ export function Privacidade() {
       <p>As reservas guardam nome, WhatsApp, endereço da festa e os brinquedos escolhidos. Esses dados pertencem à locadora, são usados só para organizar as reservas e ficam separados de qualquer outra locadora.</p>
       <h2>O que aparece no link de reservas</h2>
       <p>O link público mostra só o nome da locadora, os brinquedos, os preços e os horários ocupados. Nunca mostra nome, telefone ou endereço de outros clientes.</p>
+      <h2>Quem mais recebe dados</h2>
+      <p>Usamos fornecedores para o sistema funcionar: Supabase (banco de dados e login), Vercel (hospedagem do site) e Stripe (pagamentos dos planos). Eles só recebem o necessário para prestar esse serviço.</p>
       <h2>Cookies</h2>
       <p>Usamos apenas armazenamento essencial: manter você conectado e lembrar suas preferências. Não usamos propaganda nem rastreamento.</p>
       <h2>Seus direitos</h2>
@@ -44,6 +46,15 @@ export function Termos() {
       <p>Ao usar o BRINCAZ você concorda com estes termos.</p>
       <h2>O serviço</h2>
       <p>O BRINCAZ é um sistema online para organizar reservas de locadoras de brinquedos: agenda, link de reservas, clientes, mensagens e contrato.</p>
+      <h2>Planos e pagamento</h2>
+      <ul>
+        <li><b>Grátis:</b> para sempre, com até 4 brinquedos e até 10 reservas criadas por mês. Ao chegar no limite de reservas, o link continua no ar e os novos pedidos seguem pelo WhatsApp da locadora.</li>
+        <li><b>Mensal:</b> R$ 29,90 por mês, sem limite, renovado automaticamente até você cancelar.</li>
+        <li><b>Vitalício:</b> R$ 297 pagos uma vez só, sem limite e sem mensalidade, enquanto o BRINCAZ estiver em funcionamento.</li>
+        <li>Os pagamentos são processados pela Stripe. O BRINCAZ não vê nem guarda os dados do seu cartão.</li>
+        <li>Cancelamento e devolução seguem a <Link className="link" href="/reembolso">Política de reembolso</Link>, incluindo o direito de arrependimento de 7 dias.</li>
+        <li>Se a assinatura acabar, a conta volta para o Grátis e nenhum dado é apagado.</li>
+      </ul>
       <h2>Responsabilidades</h2>
       <ul>
         <li>A locadora é responsável pelas informações que cadastra, pelos preços, pelas condições do contrato e pelo atendimento aos seus clientes.</li>
@@ -54,6 +65,24 @@ export function Termos() {
       <p>Não é permitido usar o sistema para spam, fraude ou para acessar dados de outras locadoras. Contas com uso indevido podem ser bloqueadas.</p>
       <h2>Contato</h2>
       <p>Dúvidas {contato}.</p>
+    </Pagina>
+  );
+}
+
+export function Reembolso() {
+  return (
+    <Pagina titulo="Política de reembolso">
+      <h2>Direito de arrependimento: 7 dias</h2>
+      <p>Como a contratação é feita pela internet, você pode desistir em até 7 dias corridos depois do pagamento e receber 100% do valor de volta, sem precisar explicar o motivo (art. 49 do Código de Defesa do Consumidor). Vale para o Mensal e para o Vitalício.</p>
+      <h2>Depois dos 7 dias</h2>
+      <ul>
+        <li><b>Mensal:</b> você cancela quando quiser em Mais › Planos › Gerenciar ou cancelar assinatura. Não há nova cobrança e você continua usando até o fim do mês já pago. Não há devolução proporcional dos dias restantes.</li>
+        <li><b>Vitalício:</b> por ser um pagamento único, não há reembolso depois dos 7 dias, exceto se houver falha do serviço que não seja corrigida ou quando a lei garantir.</li>
+      </ul>
+      <h2>Como pedir</h2>
+      <p>Fale com a gente {contato}, informando o e-mail da conta. O valor volta pelo mesmo meio de pagamento, no prazo da operadora do cartão.</p>
+      <h2>O que acontece com seus dados</h2>
+      <p>Depois do reembolso ou do cancelamento, a conta volta para o plano Grátis. Seus brinquedos, clientes e reservas continuam salvos.</p>
     </Pagina>
   );
 }

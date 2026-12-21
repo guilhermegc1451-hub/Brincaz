@@ -10,6 +10,7 @@ export function Mais() {
   const [admin, setAdmin] = useState(false);
   useEffect(() => { supabase.rpc('sou_admin').then(({ data }) => setAdmin(data === true)); }, []);
   const itens: [string, NomeIcone, string, string][] = [
+    ['/planos', 'star', 'Planos', 'Seu plano e assinatura'],
     ['/clientes', 'users', 'Clientes', `${clientes.length} cadastrados`],
     ['/mensagens', 'msg', 'Mensagens prontas', 'Textos para o WhatsApp'],
     ['/combos', 'combo', 'Combos', 'Pacotes com preço especial'],

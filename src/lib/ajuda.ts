@@ -23,6 +23,7 @@ export const ONDE: ItemOnde[] = [
   { titulo: 'Horários de festa e intervalo', caminho: 'Mais › Ajustes › Horários', passos: 'Ajuste as faixas (manhã, tarde, noite) e o tempo entre uma festa e outra.', href: '/ajustes', termos: 'horario faixa manha tarde noite intervalo montagem' },
   { titulo: 'Texto do contrato', caminho: 'Mais › Ajustes › Contrato', passos: 'Escreva as regras da sua locadora. Elas entram em todo contrato.', href: '/ajustes', termos: 'regras clausula contrato texto' },
   { titulo: 'Ver histórico de um cliente', caminho: 'Mais › Clientes', passos: 'Abra o cliente para ver as festas dele e fazer uma nova reserva.', href: '/clientes', termos: 'cliente historico contato telefone' },
+  { titulo: 'Assinar, ver meu plano ou cancelar', caminho: 'Mais › Planos', passos: 'Veja quanto já usou do Grátis, assine o Mensal ou o Vitalício, ou cancele a assinatura.', href: '/planos', termos: 'plano assinar assinatura pagar pagamento cancelar mensal vitalicio limite gratis' },
   { titulo: 'Trocar senha ou sair', caminho: 'Mais › Ajustes › Conta', passos: 'Troque a senha, saia de todos os aparelhos ou exclua a conta.', href: '/ajustes', termos: 'senha trocar sair conta excluir' },
 ];
 
@@ -34,6 +35,9 @@ export const PERGUNTAS: Pergunta[] = [
   { p: 'O pedido do link já é reserva confirmada?', r: 'Chega como pré-reserva e já segura o brinquedo. Você confere, combina o sinal e confirma com um toque.', publica: true },
   { p: 'Consigo usar no computador e no celular ao mesmo tempo?', r: 'Sim. Entre com o mesmo e-mail e senha. As reservas são as mesmas nos dois.', publica: true },
   { p: 'Meus dados ficam seguros?', r: 'Cada locadora só enxerga os próprios dados, e essa separação é feita no banco de dados. Os preços e a agenda do link são conferidos no servidor.', publica: true },
+  { p: 'Quanto custa?', r: 'O Grátis é para sempre, com até 4 brinquedos e 10 reservas por mês. O Mensal custa R$ 29,90 por mês e o Vitalício R$ 297 pagos uma vez só, os dois sem limite.', publica: true },
+  { p: 'O que acontece quando chego no limite do Grátis?', r: 'Nada é apagado. Seu link continua mostrando os brinquedos, e os novos pedidos chegam direto pelo seu WhatsApp até o mês virar ou você assinar.', publica: true },
+  { p: 'Posso cancelar quando quiser?', r: 'Sim. O Mensal é cancelado em Mais › Planos › Gerenciar ou cancelar assinatura, e você usa até o fim do mês pago. Em até 7 dias depois de pagar, você pode pedir 100% do valor de volta.', publica: true },
   { p: 'Como coloco o link na bio do Instagram?', r: 'Copie o link em Mais › Meu link de reservas. No Instagram, vá em Editar perfil › Links › Adicionar link externo e cole.' },
   { p: 'O cliente mandou um pedido errado. E agora?', r: 'Abra o pedido e toque em Editar para corrigir, ou em Recusar para liberar o brinquedo.' },
   { p: 'Cancelei uma festa. O brinquedo volta a ficar livre?', r: 'Sim. Ao cancelar a reserva, a data é liberada na hora na agenda e no link.' },

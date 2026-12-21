@@ -16,10 +16,10 @@ await db.exec(`
   grant usage on schema public, auth to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
 `);
-for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql'])
+for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql'])
   await db.exec(readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 // roda de novo: as migrations podem ser executadas mais de uma vez
-for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql'])
+for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql'])
   await db.exec(readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 ok(true, 'Migrations rodam duas vezes sem erro');
 
@@ -166,6 +166,56 @@ await q(`delete from privado.admins`);
 // ---------- Limites de conexão ----------
 const cfg = (await q(`select rolname, rolconfig from pg_roles where rolname in ('anon','authenticated')`)).rows;
 ok(cfg.every((r) => (r.rolconfig || []).some((c) => c.startsWith('statement_timeout')) && (r.rolconfig || []).some((c) => c.startsWith('lock_timeout'))), 'API tem limite de tempo por consulta e por trava');
+
+// ---------- Planos ----------
+const C = '33333333-3333-3333-3333-333333333333';
+await q(`insert into auth.users (id, raw_user_meta_data) values ($1, '{"loja":"Festa C"}')`, [C]);
+const lojaC = (await como(C, () => q('select id, slug from lojas'))).rows[0];
+const idC = lojaC.id;
+const novoBrinq = (n) => tenta(C, `insert into brinquedos (loja_id, nome, categoria, preco, quantidade) values ($1, $2, 'inflavel', 100, 1)`, [idC, n]);
+for (let i = 1; i <= 4; i++) await novoBrinq('Brinquedo ' + i);
+ok(/LIMITE_BRINQUEDOS/.test(await novoBrinq('Brinquedo 5')), 'Grátis: no máximo 4 brinquedos');
+const bC = (await q(`select id from brinquedos where loja_id = $1 order by nome limit 1`, [idC])).rows[0].id;
+for (let i = 0; i < 10; i++)
+  await como(C, () => q('select salvar_reserva($1::jsonb)', [JSON.stringify({ ...base, data: dia(50 + i), itens: [{ tipo: 'brinquedo', id: bC, qtd: 1 }] })]));
+ok(/LIMITE_RESERVAS/.test(await tenta(C, 'select salvar_reserva($1::jsonb)', [JSON.stringify({ ...base, data: dia(70), itens: [{ tipo: 'brinquedo', id: bC, qtd: 1 }] })])), 'Grátis: no máximo 10 reservas por mês');
+const plC = (await como(C, () => q('select meu_plano() j'))).rows[0].j;
+ok(plC.plano === 'gratis' && plC.brinquedos === 4 && plC.reservas_mes === 10 && !plC.sem_limite, 'Painel mostra o uso do plano');
+const vC = (await como(null, () => q('select vitrine_loja($1) j', [lojaC.slug]))).rows[0].j;
+ok(vC.loja.pedido_whatsapp === true && vC.brinquedos.length === 4, 'Link continua mostrando os brinquedos e manda o pedido pro WhatsApp');
+const nAntes = (await q(`select count(*)::int n from reservas where loja_id = $1`, [idC])).rows[0].n;
+const pvC = (await como(null, () => q('select vitrine_reservar($1, $2::jsonb) j', [lojaC.slug, JSON.stringify({ ...pedido, cliente_whatsapp: '11955554444', data: dia(80), itens: [{ tipo: 'brinquedo', id: bC, qtd: 1 }] })]))).rows[0].j;
+ok(pvC.ok === false && pvC.whatsapp === true && (await q(`select count(*)::int n from reservas where loja_id = $1`, [idC])).rows[0].n === nAntes, 'No limite, pedido do link não grava e vai pro WhatsApp');
+ok(!!(await tenta(C, `update lojas set plano = 'vitalicio' where id = $1`, [idC])) || (await q(`select plano from lojas where id = $1`, [idC])).rows[0].plano === 'gratis', 'Locadora não muda o próprio plano');
+ok(!!(await tenta(C, `update lojas set plano_ate = now() + interval '1 year', stripe_subscription_id = 'x' where id = $1`, [idC])), 'Locadora não mexe na data nem na assinatura');
+ok(!!(await tenta(C, `select stripe_processar('evt_x', 'checkout.session.completed', '{}'::jsonb)`)), 'Locadora não chama o processador de pagamento');
+ok(!!(await tenta(null, `select stripe_processar('evt_x', 'checkout.session.completed', '{}'::jsonb)`)), 'Visitante não chama o processador de pagamento');
+
+// Processador da Stripe (chamado só pelo webhook, com chave de serviço)
+const sp = async (id, tipo, obj, teste = false) => (await q('select stripe_processar($1, $2, $3::jsonb, $4) r', [id, tipo, JSON.stringify(obj), teste])).rows[0].r;
+const ck = (o) => ({ payment_status: 'paid', client_reference_id: idC, currency: 'brl', customer: 'cus_C', ...o });
+ok(await sp('evt_1', 'checkout.session.completed', ck({ mode: 'subscription', payment_link: 'plink_outro', amount_total: 2990, subscription: 'sub_C' })) === 'produto_desconhecido', 'Pagamento de outro produto da conta Stripe não libera plano');
+await q(`insert into privado.stripe_produtos values ('plink_mensal', 'mensal', 2990, 'brl'), ('plink_vit', 'vitalicio', 29700, 'brl') on conflict do nothing`);
+ok(await sp('evt_2', 'checkout.session.completed', ck({ mode: 'subscription', payment_link: 'plink_mensal', amount_total: 100, subscription: 'sub_C' })) === 'valor_incorreto', 'Valor menor que o do plano não libera');
+ok(await sp('evt_3', 'checkout.session.completed', ck({ mode: 'payment', payment_link: 'plink_mensal', amount_total: 2990 })) === 'produto_desconhecido', 'Modo de pagamento errado não libera');
+ok(await sp('evt_4', 'checkout.session.completed', ck({ mode: 'subscription', payment_link: 'plink_mensal', amount_total: 2990, subscription: 'sub_C', payment_status: 'unpaid' })) === 'aguardando_pagamento', 'Pagamento pendente não libera');
+ok(await sp('evt_5', 'checkout.session.completed', ck({ mode: 'subscription', payment_link: 'plink_mensal', amount_total: 2990, subscription: 'sub_C' })) === 'mensal', 'Mensal pago libera o plano');
+ok(await sp('evt_5', 'checkout.session.completed', ck({ mode: 'subscription', payment_link: 'plink_mensal', amount_total: 2990, subscription: 'sub_C' })) === 'repetido', 'Evento repetido é ignorado');
+ok((await novoBrinq('Brinquedo 5')) === '', 'Com Mensal, cadastra brinquedo sem limite');
+ok((await tenta(C, 'select salvar_reserva($1::jsonb)', [JSON.stringify({ ...base, data: dia(70), itens: [{ tipo: 'brinquedo', id: bC, qtd: 1 }] })])) === '', 'Com Mensal, reserva sem limite');
+ok((await como(null, () => q('select vitrine_loja($1) j', [lojaC.slug]))).rows[0].j.loja.pedido_whatsapp === false, 'Com Mensal, link volta a gravar pedidos');
+await q(`update lojas set plano_ate = now() - interval '1 day' where id = $1`, [idC]);
+ok(/LIMITE_BRINQUEDOS/.test(await novoBrinq('Brinquedo 6')), 'Mensal vencido volta aos limites do Grátis');
+const fim = Math.floor(Date.now() / 1000) + 30 * 86400;
+ok(await sp('evt_6', 'invoice.paid', { subscription: 'sub_C', lines: { data: [{ period: { end: fim } }] } }) === 'renovado', 'Renovação do Mensal estende o plano');
+ok((await novoBrinq('Brinquedo 6')) === '', 'Depois da renovação, volta a ser sem limite');
+ok(await sp('evt_7', 'customer.subscription.deleted', { id: 'sub_C' }) === 'cancelado' && (await q(`select plano from lojas where id = $1`, [idC])).rows[0].plano === 'gratis', 'Assinatura cancelada volta pro Grátis');
+ok((await q(`select count(*)::int n from brinquedos where loja_id = $1`, [idC])).rows[0].n === 6, 'Voltar pro Grátis não apaga nenhum dado');
+ok(await sp('evt_8', 'checkout.session.completed', ck({ mode: 'payment', payment_link: 'plink_vit', amount_total: 29700 })) === 'vitalicio', 'Vitalício pago libera o plano');
+ok(await sp('evt_9', 'charge.refunded', { refunded: true, customer: 'cus_C', invoice: null }) === 'reembolsado' && (await q(`select plano from lojas where id = $1`, [idC])).rows[0].plano === 'gratis', 'Reembolso do Vitalício volta pro Grátis');
+ok(await sp('evt_10', 'checkout.session.completed', ck({ mode: 'payment', payment_link: 'qualquer', amount_total: 29700 }), true) === 'teste_recusado', 'Pagamento de teste não vale para locadora comum');
+ok(await sp('evt_11', 'checkout.session.completed', ck({ mode: 'payment', payment_link: 'plink_vit', amount_total: 29700, client_reference_id: 'nao-e-uuid' })) === 'sem_loja', 'Pagamento sem locadora válida não libera nada');
+ok(!!(await tenta(C, `select * from privado.stripe_eventos`)) && !!(await tenta(C, `select * from privado.stripe_produtos`)), 'Ninguém lê os registros de pagamento');
 
 // ---------- Conta bloqueada ----------
 await q(`update lojas set plano = 'bloqueado' where id = $1`, [idA]);

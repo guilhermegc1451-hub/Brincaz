@@ -41,7 +41,7 @@ export interface Faixa { nome: string; inicio: string; fim: string }
 export interface Loja {
   id: string; nome: string; slug: string; whatsapp: string | null; cidade: string | null; pix_chave: string | null;
   pix_desconto: number; sinal_pct: number; intervalo_min: number; faixas: Faixa[]; contrato: string | null;
-  boas_vindas: string | null; plano: 'gratis' | 'ativo' | 'bloqueado';
+  boas_vindas: string | null; plano: 'gratis' | 'mensal' | 'vitalicio' | 'ativo' | 'bloqueado'; plano_ate: string | null;
 }
 export interface Brinquedo {
   id: string; nome: string; categoria: Categoria; descricao: string | null; preco: number; quantidade: number;
@@ -84,6 +84,8 @@ export function mensagemErro(e: unknown): string {
     [/CONFIRMACAO_INVALIDA/, 'Digite EXCLUIR para confirmar.'],
     [/NAO_ENCONTRADO/, 'Não encontrado.'],
     [/TimeoutError|Tempo esgotado|Failed to fetch|NetworkError/i, 'A conexão demorou demais. Confira sua internet e tente de novo.'],
+    [/LIMITE_BRINQUEDOS/, 'O plano Grátis permite até 4 brinquedos. Assine em Mais › Planos para cadastrar sem limite.'],
+    [/LIMITE_RESERVAS/, 'Você chegou a 10 reservas este mês no plano Grátis. Assine em Mais › Planos para continuar sem limite.'],
     [/MUITAS_SUGESTOES/, 'Você já mandou muitas mensagens hoje. Tente de novo amanhã.'],
     [/lojas_slug_key|duplicate key.*slug/i, 'Esse link já está em uso. Escolha outro.'],
     [/lojas_slug_check/i, 'Use só letras minúsculas, números e traço no link (mínimo 3).'],

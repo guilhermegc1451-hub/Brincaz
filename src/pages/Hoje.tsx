@@ -1,3 +1,4 @@
+import { CartaoPlano } from '../components/CartaoPlano';
 import { useState } from 'react';
 import { Link } from '../App';
 import { useDados } from '../lib/dados';
@@ -63,6 +64,7 @@ export function Hoje() {
   return (
     <>
       <p className="b muted mb" style={{ marginTop: -4 }}>{saud}! {maiuscula(fDataL(hj))}</p>
+      <CartaoPlano />
       {passos.some((p) => !p[0]) && (
         <div className="card ckl mb">
           <h4>Primeiros passos</h4>
