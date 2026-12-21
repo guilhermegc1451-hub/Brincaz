@@ -1,7 +1,7 @@
-import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { configurado, linkVitrine, supabase } from './lib/supabase';
-import { irPara, lerTela, slugVitrine, useRota } from './lib/rota';
+import { abrirAjuda, abrirSugestao, irPara, lerTela, slugVitrine, useRota } from './lib/rota';
 import { DadosProvider, useDados } from './lib/dados';
 import { Splash } from './components/Splash';
 import { Ic, type NomeIcone } from './components/Icones';
@@ -26,10 +26,13 @@ import { Mensagens } from './pages/Mensagens';
 import { MeuLink } from './pages/MeuLink';
 import { Ajustes } from './pages/Ajustes';
 import { Mais } from './pages/Mais';
+import { Sugestoes } from './pages/Sugestoes';
+import { FolhaAjuda } from './components/Ajuda';
+import { FolhaSugestao } from './components/Sugestao';
 
 export const WHATSAPP_SUPORTE = ((import.meta.env.VITE_WHATSAPP_SUPORTE as string | undefined) ?? '').replace(/\D/g, '');
 
-export function Link({ href, children, ...rest }: { href: string; children: ReactNode; className?: string; 'aria-current'?: 'page' | undefined; 'aria-label'?: string; style?: React.CSSProperties }) {
+export function Link({ href, children, ...rest }: { href: string; children: ReactNode; className?: string; 'aria-current'?: 'page' | undefined; 'aria-label'?: string; style?: React.CSSProperties; tabIndex?: number }) {
   const clicar = (e: MouseEvent) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); irPara(href); };
   return <a href={href} onClick={clicar} {...rest}>{children}</a>;
 }
@@ -119,9 +122,9 @@ const MENU: { href: string; rotulo: string; ic: NomeIcone; telas: string[]; baix
 const TITULOS: Record<string, string> = {
   hoje: 'Hoje', agenda: 'Agenda', reservas: 'Reservas', reserva: 'Reserva', nova: 'Nova reserva', editar: 'Editar reserva', contrato: 'Contrato',
   brinquedos: 'Brinquedos', combos: 'Combos', precos: 'Preços especiais', clientes: 'Clientes', mensagens: 'Mensagens prontas',
-  link: 'Meu link de reservas', ajustes: 'Ajustes', mais: 'Mais',
+  link: 'Meu link de reservas', ajustes: 'Ajustes', mais: 'Mais', sugestoes: 'Sugestões recebidas',
 };
-const VOLTAR: Record<string, string> = { reserva: '/reservas', nova: '/reservas', editar: '', contrato: '', combos: '/mais', precos: '/mais', clientes: '/mais', mensagens: '/mais', link: '/mais', ajustes: '/mais' };
+const VOLTAR: Record<string, string> = { reserva: '/reservas', nova: '/reservas', editar: '', contrato: '', combos: '/mais', precos: '/mais', clientes: '/mais', mensagens: '/mais', link: '/mais', ajustes: '/mais', sugestoes: '/mais' };
 
 async function sair() {
   if (!confirm('Sair da sua conta?')) return;
@@ -136,6 +139,13 @@ function Painel() {
   const pend = reservas.filter((r) => r.status === 'pre_reserva').length;
   const titulo = TITULOS[tela.nome];
   useEffect(() => { document.title = `${titulo} · BRINCAZ`; }, [titulo]);
+  const [folha, setFolha] = useState<'ajuda' | 'sugestao' | null>(null);
+  const fecharFolha = useCallback(() => setFolha(null), []);
+  useEffect(() => {
+    const a = () => setFolha('ajuda'), b = () => setFolha('sugestao');
+    window.addEventListener('brincaz:ajuda', a); window.addEventListener('brincaz:sugestao', b);
+    return () => { window.removeEventListener('brincaz:ajuda', a); window.removeEventListener('brincaz:sugestao', b); };
+  }, []);
 
   let pagina: ReactNode;
   if (carregando) pagina = <div>{[0, 1, 2].map((i) => <div key={i} className="esqueleto" />)}</div>;
@@ -157,6 +167,7 @@ function Painel() {
     case 'link': pagina = <MeuLink />; break;
     case 'ajustes': pagina = <Ajustes />; break;
     case 'mais': pagina = <Mais />; break;
+    case 'sugestoes': pagina = <Sugestoes />; break;
     default: pagina = <Hoje />;
   }
   const voltar = tela.nome === 'editar' || tela.nome === 'contrato' ? `/reservas/${tela.id}` : VOLTAR[tela.nome];
@@ -180,7 +191,9 @@ function Painel() {
             <button className="btn sm white block" onClick={() => navigator.clipboard?.writeText(linkVitrine(loja.slug)).then(() => avisar('Link copiado!'), () => avisar('Não deu para copiar', true))}><Ic n="copy" />Copiar link</button>
           </div>
         )}
-        <button className="nv" onClick={sair} style={{ marginTop: 8 }}><Ic n="sair" />Sair</button>
+        <button className="nv" onClick={abrirAjuda} style={{ marginTop: 8 }}><Ic n="ajuda" />Ajuda</button>
+        <button className="nv" onClick={abrirSugestao}><Ic n="ideia" />Enviar sugestão</button>
+        <button className="nv" onClick={sair}><Ic n="sair" />Sair</button>
       </aside>
 
       <main className="main">
@@ -189,7 +202,10 @@ function Painel() {
             {voltar ? <Link className="voltar" href={voltar} aria-label="Voltar"><Ic n="chevL" /></Link> : <Simbolo className="sy" />}
             <div className="grow"><div className="lj ell">{loja?.nome ?? 'BRINCAZ'}</div><h1>{titulo}</h1></div>
           </div>
-          {loja && loja.plano !== 'bloqueado' && <button className="btn tang sm nova-d" onClick={novaReserva}><Ic n="plus" />Nova reserva</button>}
+          <div className="flex" style={{ gap: 8 }}>
+            <button className="ajuda-btn" onClick={abrirAjuda} aria-label="Ajuda"><Ic n="ajuda" /><span>Ajuda</span></button>
+            {loja && loja.plano !== 'bloqueado' && <button className="btn tang sm nova-d" onClick={novaReserva}><Ic n="plus" />Nova reserva</button>}
+          </div>
         </header>
         {loja?.plano === 'bloqueado' && <div className="demo">Conta bloqueada. Suas reservas continuam salvas. Fale com o suporte do BRINCAZ.</div>}
         <div className="page" key={caminho}>{pagina}</div>
@@ -204,6 +220,8 @@ function Painel() {
       {loja && loja.plano !== 'bloqueado' && ['hoje', 'agenda', 'reservas'].includes(tela.nome) && (
         <button className="fab no-print" onClick={novaReserva} aria-label="Nova reserva"><Ic n="plus" /></button>
       )}
+      {folha === 'ajuda' && <FolhaAjuda fechar={fecharFolha} />}
+      {folha === 'sugestao' && loja && <FolhaSugestao fechar={fecharFolha} />}
     </div>
   );
 }

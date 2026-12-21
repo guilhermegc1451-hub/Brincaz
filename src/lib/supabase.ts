@@ -68,6 +68,7 @@ export function mensagemErro(e: unknown): string {
     [/ITENS_INVALIDOS/, 'Confira os brinquedos escolhidos.'],
     [/CONFIRMACAO_INVALIDA/, 'Digite EXCLUIR para confirmar.'],
     [/NAO_ENCONTRADO/, 'Não encontrado.'],
+    [/MUITAS_SUGESTOES/, 'Você já mandou muitas mensagens hoje. Tente de novo amanhã.'],
     [/lojas_slug_key|duplicate key.*slug/i, 'Esse link já está em uso. Escolha outro.'],
     [/lojas_slug_check/i, 'Use só letras minúsculas, números e traço no link (mínimo 3).'],
     [/faixas/i, 'Confira as faixas de horário: o fim precisa ser depois do início.'],

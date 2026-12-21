@@ -16,10 +16,10 @@ await db.exec(`
   grant usage on schema public, auth to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
 `);
-for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql'])
+for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql'])
   await db.exec(readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 // roda de novo: as migrations podem ser executadas mais de uma vez
-for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql'])
+for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql'])
   await db.exec(readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 ok(true, 'Migrations rodam duas vezes sem erro');
 
@@ -139,6 +139,29 @@ for (let i = 0; i < 2; i++) await como(null, () => q('select vitrine_reservar($1
 ok(/MUITOS_PEDIDOS/.test(await tenta(null, 'select vitrine_reservar($1, $2::jsonb)', [slugA, JSON.stringify({ ...pedido, data: dia(40), itens: [{ tipo: 'brinquedo', id: cama, qtd: 1 }] })])), 'Mesmo WhatsApp não faz mais de 3 pedidos por dia');
 ok(!!(await tenta(null, `select * from reservas`)), 'Mesmo depois de pedir, visitante não lê reservas');
 ok((await como(null, () => q('select vitrine_loja($1) j', ["'; drop table lojas; --"]))).rows[0].j === null, 'Link malicioso não quebra nada');
+
+// ---------- Sugestões ----------
+ok(!!(await tenta(null, `insert into sugestoes (loja_id, mensagem) values ($1, 'olá mundo')`, [idA])), 'Visitante não manda sugestão');
+ok(!!(await tenta(B, `insert into sugestoes (loja_id, mensagem) values ($1, 'mensagem falsa')`, [idA])), 'Ninguém manda sugestão em nome de outra locadora');
+await como(A, () => q(`insert into sugestoes (loja_id, tipo, nota, mensagem) values ($1, 'elogio', 5, '  Muito bom o link!  ')`, [idA]));
+const sg = (await q(`select user_id, status, mensagem from sugestoes`)).rows[0];
+ok(sg.user_id === A && sg.status === 'nova' && sg.mensagem === 'Muito bom o link!', 'Sugestão fica no nome de quem mandou');
+ok(!!(await tenta(A, `insert into sugestoes (loja_id, mensagem, status) values ($1, 'tentando status', 'feita')`, [idA])), 'Cliente não escolhe o status da sugestão');
+ok(!!(await tenta(A, `insert into sugestoes (loja_id, mensagem, user_id) values ($1, 'outro dono', $2)`, [idA, B])), 'Cliente não escolhe o autor da sugestão');
+ok((await como(B, () => q(`select count(*)::int n from sugestoes`))).rows[0].n === 0, 'Uma locadora não lê a sugestão da outra');
+await como(A, () => q(`update sugestoes set status = 'feita'`));
+ok((await q(`select status from sugestoes`)).rows[0].status === 'nova', 'Cliente não muda o status da sugestão');
+ok(/permiss/i.test(await tenta(A, `select admin_sugestoes()`)), 'Só o admin vê o painel de sugestões');
+ok((await como(A, () => q(`select sou_admin() a`))).rows[0].a === false, 'Cliente comum não é admin');
+for (let i = 0; i < 9; i++) await como(A, () => q(`insert into sugestoes (loja_id, mensagem) values ($1, 'sugestão número ' || $2)`, [idA, String(i)]));
+ok(/MUITAS_SUGESTOES/.test(await tenta(A, `insert into sugestoes (loja_id, mensagem) values ($1, 'a décima primeira')`, [idA])), 'Limite de 10 sugestões por dia');
+ok(!!(await tenta(A, `select * from privado.admins`)), 'Ninguém lê a lista de admins');
+await q(`insert into privado.admins (user_id) values ($1)`, [B]);
+const adm = (await como(B, () => q(`select admin_sugestoes() j`))).rows[0].j;
+ok(adm.length === 10 && adm[0].loja === 'Pula Festa A', 'Admin vê as sugestões com o nome da locadora');
+await como(B, () => q(`update sugestoes set status = 'lida' where id = $1`, [adm[0].id]));
+ok((await q(`select count(*)::int n from sugestoes where status = 'lida'`)).rows[0].n === 1, 'Admin marca sugestão como lida');
+await q(`delete from privado.admins`);
 
 // ---------- Conta bloqueada ----------
 await q(`update lojas set plano = 'bloqueado' where id = $1`, [idA]);

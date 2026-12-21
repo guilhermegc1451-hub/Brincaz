@@ -1,0 +1,51 @@
+// Conteúdo da Central de Ajuda. Usado no painel (botão "?") e nas perguntas da página inicial.
+
+export interface ItemOnde { titulo: string; caminho: string; passos: string; href: string; termos: string }
+export interface Pergunta { p: string; r: string; publica?: boolean }
+
+/** "Onde fica...?" — atalhos para as telas do painel. */
+export const ONDE: ItemOnde[] = [
+  { titulo: 'Fazer uma reserva', caminho: 'Botão laranja + Nova reserva', passos: 'Escolha o cliente, a data e o horário, depois os brinquedos. O sistema mostra o que está livre.', href: '/reservas/nova', termos: 'nova reserva criar agendar alugar festa' },
+  { titulo: 'Confirmar um pedido do link', caminho: 'Hoje › Pedidos para confirmar', passos: 'Abra o pedido e toque em Confirmar. Depois mande a mensagem de confirmação no WhatsApp.', href: '/hoje', termos: 'pedido pre reserva confirmar aprovar recusar link' },
+  { titulo: 'Entregas e retiradas do dia', caminho: 'Hoje', passos: 'A tela Hoje mostra as festas do dia em ordem de horário, com endereço e botão do WhatsApp.', href: '/hoje', termos: 'roteiro entrega retirada hoje endereco mapa dia' },
+  { titulo: 'Ver se um brinquedo está livre', caminho: 'Agenda › toque no dia', passos: 'Toque no dia para ver as reservas e quais brinquedos ainda estão livres.', href: '/agenda', termos: 'livre disponivel agenda calendario data ocupado' },
+  { titulo: 'Cadastrar brinquedo e foto', caminho: 'Brinquedos › Adicionar brinquedo', passos: 'Coloque nome, preço, quantos iguais você tem e uma foto.', href: '/brinquedos', termos: 'brinquedo cadastrar foto preco quantidade inflavel' },
+  { titulo: 'Tirar brinquedo da agenda (manutenção)', caminho: 'Brinquedos › abra o brinquedo › Em manutenção', passos: 'Ligue "Em manutenção". Ele some do link de reservas até você desligar.', href: '/brinquedos', termos: 'manutencao furou conserto quebrado esconder' },
+  { titulo: 'Esconder brinquedo do link', caminho: 'Brinquedos › abra o brinquedo › Aparece no link de reservas', passos: 'Desligue a opção. Você ainda pode usar o brinquedo nas reservas feitas por você.', href: '/brinquedos', termos: 'esconder ocultar link vitrine aparece' },
+  { titulo: 'Criar um combo', caminho: 'Mais › Combos › Novo combo', passos: 'Junte brinquedos num pacote com preço próprio.', href: '/combos', termos: 'combo pacote kit promocao' },
+  { titulo: 'Preço de fim de semana ou data especial', caminho: 'Mais › Preços especiais › Novo preço especial', passos: 'Escolha os dias ou as datas e quanto o preço sobe ou desce em %.', href: '/precos', termos: 'preco fim de semana sabado domingo feriado natal data especial aumento' },
+  { titulo: 'Copiar meu link de reservas', caminho: 'Mais › Meu link de reservas › Copiar link', passos: 'Cole o link na bio do Instagram, no status e nas respostas do WhatsApp.', href: '/link', termos: 'link copiar compartilhar instagram bio vitrine' },
+  { titulo: 'Mudar o final do meu link', caminho: 'Mais › Meu link de reservas › Personalizar', passos: 'Troque o final do link pelo nome da sua locadora.', href: '/link', termos: 'personalizar endereco nome link final slug' },
+  { titulo: 'Editar as mensagens prontas', caminho: 'Mais › Mensagens prontas', passos: 'Edite os textos ou crie novos. Os campos como nome e data são preenchidos sozinhos.', href: '/mensagens', termos: 'mensagem pronta whatsapp texto modelo editar' },
+  { titulo: 'Marcar sinal ou pagamento', caminho: 'Reservas › abra a reserva › Sinal pago / Pago total', passos: 'Ligue a opção quando o cliente pagar. O valor que falta aparece na reserva.', href: '/reservas', termos: 'sinal pago pagamento restante falta receber pix' },
+  { titulo: 'Gerar o contrato', caminho: 'Reservas › abra a reserva › Contrato', passos: 'O contrato sai com os dados da festa. Imprima ou salve em PDF.', href: '/reservas', termos: 'contrato termo imprimir pdf assinatura' },
+  { titulo: 'Chave Pix, desconto e sinal', caminho: 'Mais › Ajustes › Pagamento', passos: 'Cadastre a chave Pix, o desconto para quem paga no Pix e o sinal padrão.', href: '/ajustes', termos: 'pix chave desconto sinal porcentagem pagamento' },
+  { titulo: 'Horários de festa e intervalo', caminho: 'Mais › Ajustes › Horários', passos: 'Ajuste as faixas (manhã, tarde, noite) e o tempo entre uma festa e outra.', href: '/ajustes', termos: 'horario faixa manha tarde noite intervalo montagem' },
+  { titulo: 'Texto do contrato', caminho: 'Mais › Ajustes › Contrato', passos: 'Escreva as regras da sua locadora. Elas entram em todo contrato.', href: '/ajustes', termos: 'regras clausula contrato texto' },
+  { titulo: 'Ver histórico de um cliente', caminho: 'Mais › Clientes', passos: 'Abra o cliente para ver as festas dele e fazer uma nova reserva.', href: '/clientes', termos: 'cliente historico contato telefone' },
+  { titulo: 'Trocar senha ou sair', caminho: 'Mais › Ajustes › Conta', passos: 'Troque a senha, saia de todos os aparelhos ou exclua a conta.', href: '/ajustes', termos: 'senha trocar sair conta excluir' },
+];
+
+export const PERGUNTAS: Pergunta[] = [
+  { p: 'Preciso instalar alguma coisa?', r: 'Não. O BRINCAZ funciona no navegador do celular ou do computador. No celular, você pode adicionar o atalho na tela inicial para abrir como um aplicativo.', publica: true },
+  { p: 'Meus clientes precisam baixar app?', r: 'Não. Eles abrem o seu link, escolhem a data e os brinquedos e mandam o pedido. Você confirma pelo painel.', publica: true },
+  { p: 'Dá para alugar o mesmo brinquedo duas vezes no mesmo dia?', r: 'Dá, desde que os horários não se cruzem. Você também pode definir um intervalo para montagem e desmontagem entre uma festa e outra.', publica: true },
+  { p: 'E se eu tiver dois pula-pulas iguais?', r: 'Informe a quantidade no cadastro do brinquedo. O sistema só trava quando todos estiverem alugados naquele horário.', publica: true },
+  { p: 'O pedido do link já é reserva confirmada?', r: 'Chega como pré-reserva e já segura o brinquedo. Você confere, combina o sinal e confirma com um toque.', publica: true },
+  { p: 'Consigo usar no computador e no celular ao mesmo tempo?', r: 'Sim. Entre com o mesmo e-mail e senha. As reservas são as mesmas nos dois.', publica: true },
+  { p: 'Meus dados ficam seguros?', r: 'Cada locadora só enxerga os próprios dados, e essa separação é feita no banco de dados. Os preços e a agenda do link são conferidos no servidor.', publica: true },
+  { p: 'Como coloco o link na bio do Instagram?', r: 'Copie o link em Mais › Meu link de reservas. No Instagram, vá em Editar perfil › Links › Adicionar link externo e cole.' },
+  { p: 'O cliente mandou um pedido errado. E agora?', r: 'Abra o pedido e toque em Editar para corrigir, ou em Recusar para liberar o brinquedo.' },
+  { p: 'Cancelei uma festa. O brinquedo volta a ficar livre?', r: 'Sim. Ao cancelar a reserva, a data é liberada na hora na agenda e no link.' },
+  { p: 'Como sei quanto o cliente ainda deve?', r: 'Na reserva aparece o total, o sinal e quanto falta. Marque "Sinal pago" ou "Pago total" quando receber.' },
+  { p: 'Esqueci minha senha.', r: 'Na tela de entrar, toque em "Esqueci a senha" e siga o link que chega no seu e-mail.' },
+];
+
+const sem = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** Busca simples: todas as palavras digitadas precisam aparecer no texto do item. */
+export function buscar<T>(lista: T[], texto: (t: T) => string, q: string): T[] {
+  const ps = sem(q).split(/\s+/).filter((p) => p.length > 1);
+  if (!ps.length) return lista;
+  return lista.filter((i) => { const t = sem(texto(i)); return ps.every((p) => t.includes(p)); });
+}
