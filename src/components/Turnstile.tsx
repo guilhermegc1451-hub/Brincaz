@@ -1,7 +1,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 
 // "Não sou robô" da Cloudflare (opcional). A chave do site é pública; a secreta fica só no Supabase.
-export const TURNSTILE_SITEKEY = ((import.meta.env.VITE_TURNSTILE_SITEKEY as string | undefined) ?? '').trim();
+// Chave pública do widget "brincaz" na Cloudflare (pode ser trocada pela variável VITE_TURNSTILE_SITEKEY na Vercel).
+export const TURNSTILE_SITEKEY = ((import.meta.env.VITE_TURNSTILE_SITEKEY as string | undefined) || '0x4AAAAAAG60wGdRZogBAaVw').trim();
 
 type Api = { render: (el: HTMLElement, o: Record<string, unknown>) => string; reset: (id: string) => void; remove: (id: string) => void };
 declare global { interface Window { turnstile?: Api } }
