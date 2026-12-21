@@ -83,11 +83,18 @@ export function Auth({ modo: modoInicial, aoTrocarSenha }: { modo: ModoAuth; aoT
         }
         irPara('/hoje', true);
       } else if (modo === 'criar') {
+        // Um cadastro por e-mail e por WhatsApp: avisa antes, com mensagem clara
+        const { data: livre } = await supabase.rpc('cadastro_livre', { p_email: email.trim(), p_whatsapp: whats });
+        const l = livre as { email?: boolean; whatsapp?: boolean } | null;
+        if (l && l.email === false) { setErros({ email: 'Esse e-mail já tem conta no BRINCAZ. Toque em “Entrar” ou em “Esqueci a senha”.' }); return; }
+        if (l && l.whatsapp === false) { setErros({ whats: 'Esse WhatsApp já está em outra conta do BRINCAZ. Use o e-mail dessa conta para entrar.' }); return; }
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(), password: senha,
           options: { data: { loja: loja.trim().slice(0, 80), whatsapp: whats }, emailRedirectTo: `${location.origin}/hoje`, captchaToken },
         });
         if (error) throw error;
+        // Supabase devolve um usuário "vazio" quando o e-mail já existe
+        if (data.user && data.user.identities?.length === 0) { setErros({ email: 'Esse e-mail já tem conta no BRINCAZ. Toque em “Entrar” ou em “Esqueci a senha”.' }); return; }
         if (!data.session) setModo('confira-email'); else irPara('/hoje', true);
       } else if (modo === 'esqueci') {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${location.origin}/hoje`, captchaToken });
@@ -114,7 +121,7 @@ export function Auth({ modo: modoInicial, aoTrocarSenha }: { modo: ModoAuth; aoT
   useEffect(() => {
     const p = new URLSearchParams(location.search + '&' + location.hash.slice(1));
     const e = p.get('error_description') || p.get('error');
-    if (e) setErroGeral(/cancel|denied/i.test(e) ? 'Entrada com o Google cancelada.' : 'Não foi possível entrar com o Google. Tente de novo ou use e-mail e senha.');
+    if (e) setErroGeral(/cancel|denied/i.test(e) ? 'Entrada com o Google cancelada.' : /saving new user|EM_USO/i.test(e) ? 'Esse e-mail do Google já tem uma conta no BRINCAZ com outro endereço parecido. Entre com o e-mail e a senha dessa conta.' : 'Não foi possível entrar com o Google. Tente de novo ou use e-mail e senha.');
   }, []);
 
   async function entrarComGoogle() {

@@ -16,10 +16,10 @@ await db.exec(`
   grant usage on schema public, auth to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
 `);
-for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql'])
+for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql', '008_cadastro_unico.sql'])
   await db.exec(readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 // roda de novo: as migrations podem ser executadas mais de uma vez
-for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql'])
+for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql', '008_cadastro_unico.sql'])
   await db.exec(readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 ok(true, 'Migrations rodam duas vezes sem erro');
 
@@ -241,6 +241,24 @@ ok(/CONFIRMACAO/.test(await tenta(B, `select excluir_conta('sim')`)), 'Excluir c
 await como(B, () => q(`select excluir_conta('EXCLUIR')`));
 ok((await q(`select count(*)::int n from lojas where id = $1`, [idB])).rows[0].n === 0 && (await q(`select count(*)::int n from auth.users where id = $1`, [B])).rows[0].n === 0, 'Excluir conta apaga a locadora e o login');
 ok((await q(`select count(*)::int n from lojas where id = $1`, [idA])).rows[0].n === 1, 'Excluir uma conta não mexe nas outras');
+
+// ---------- Um cadastro por e-mail e WhatsApp ----------
+const D = '44444444-4444-4444-4444-444444444444', E = '55555555-5555-5555-5555-555555555555';
+await q(`insert into auth.users (id, email, raw_user_meta_data) values ($1, 'Maria.Silva@gmail.com', '{"loja":"Festa D","whatsapp":"(21) 98888-7777"}')`, [D]);
+const novo = (email, wa) => erro(() => q(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`, [E, email, JSON.stringify({ loja: 'Festa E', whatsapp: wa })]));
+ok(/EMAIL_EM_USO/.test(await novo('maria.silva@gmail.com', '')), 'Mesmo e-mail não cria segunda conta');
+ok(/EMAIL_EM_USO/.test(await novo('mariasilva+teste@googlemail.com', '')), 'Truque do Gmail (pontos e +apelido) não cria segunda conta');
+ok(/WHATSAPP_EM_USO/.test(await novo('outra@gmail.com', '+55 21 98888-7777')), 'Mesmo WhatsApp não cria segunda conta');
+ok(/WHATSAPP_EM_USO/.test(await novo('outra@gmail.com', '(21) 8888-7777')), 'WhatsApp sem o 9 também é barrado');
+ok(/WHATSAPP_EM_USO/.test(await novo('outra@gmail.com', '(11) 99999-0000')), 'WhatsApp já usado por outra locadora é barrado');
+ok((await q(`select count(*)::int n from auth.users where id = $1`, [E])).rows[0].n === 0, 'Cadastro barrado não deixa conta pela metade');
+ok((await novo('outra@gmail.com', '(31) 97777-6666')) === '', 'E-mail e WhatsApp novos cadastram normal');
+const livre = (await como(null, () => q(`select cadastro_livre('MARIA.SILVA@gmail.com', '21988887777') j`))).rows[0].j;
+ok(livre.email === false && livre.whatsapp === false, 'Consulta avisa antes que e-mail e WhatsApp já têm conta');
+ok((await como(null, () => q(`select cadastro_livre('nova@x.com', '41 99999-1111') j`))).rows[0].j.email === true, 'Consulta libera e-mail novo');
+ok(/permission denied/.test(await tenta(null, 'select * from privado.contas')), 'Lista de e-mails não é pública');
+const idE = (await como(E, () => q('select id from lojas'))).rows[0].id;
+ok(/WHATSAPP_EM_USO/.test(await tenta(E, `update lojas set whatsapp = '5521988887777' where id = $1`, [idE])), 'Trocar para WhatsApp de outra locadora em Ajustes é barrado');
 
 console.log(`\n${total - falhas}/${total} testes de segurança passaram.`);
 process.exit(falhas ? 1 : 0);
