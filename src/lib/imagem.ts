@@ -20,3 +20,22 @@ export async function comprimir(arquivo: File, lado = 1400, qualidade = 0.82): P
   if (blob.size > 3 * 1024 * 1024) throw new Error('Payload too large');
   return blob;
 }
+
+/** Logo: quadrada no máximo 512px, em PNG para manter o fundo transparente. */
+export async function comprimirLogo(arquivo: File): Promise<Blob> {
+  if (!/^image\/(jpeg|png|webp)$/i.test(arquivo.type) && !/\.(jpe?g|png|webp)$/i.test(arquivo.name)) throw new Error('mime type not supported');
+  const bitmap = await createImageBitmap(arquivo).catch(() => null);
+  if (!bitmap) throw new Error('mime type not supported');
+  const escala = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
+  const w = Math.max(1, Math.round(bitmap.width * escala)), h = Math.max(1, Math.round(bitmap.height * escala));
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('mime type not supported');
+  ctx.drawImage(bitmap, 0, 0, w, h);
+  bitmap.close?.();
+  const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/png'));
+  if (!blob) throw new Error('mime type not supported');
+  if (blob.size > 3 * 1024 * 1024) throw new Error('Payload too large');
+  return blob;
+}

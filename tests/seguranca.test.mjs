@@ -16,10 +16,10 @@ await db.exec(`
   grant usage on schema public, auth to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
 `);
-for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql'])
+for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql'])
   await db.exec(readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 // roda de novo: as migrations podem ser executadas mais de uma vez
-for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql'])
+for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql'])
   await db.exec(readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 ok(true, 'Migrations rodam duas vezes sem erro');
 
@@ -216,6 +216,19 @@ ok(await sp('evt_9', 'charge.refunded', { refunded: true, customer: 'cus_C', inv
 ok(await sp('evt_10', 'checkout.session.completed', ck({ mode: 'payment', payment_link: 'qualquer', amount_total: 29700 }), true) === 'teste_recusado', 'Pagamento de teste não vale para locadora comum');
 ok(await sp('evt_11', 'checkout.session.completed', ck({ mode: 'payment', payment_link: 'plink_vit', amount_total: 29700, client_reference_id: 'nao-e-uuid' })) === 'sem_loja', 'Pagamento sem locadora válida não libera nada');
 ok(!!(await tenta(C, `select * from privado.stripe_eventos`)) && !!(await tenta(C, `select * from privado.stripe_produtos`)), 'Ninguém lê os registros de pagamento');
+
+// ---------- Aparência do link ----------
+await como(A, () => q(`update lojas set logo_path = $1 || '/logo-1.png', cor_principal = '#0A7A5A', cor_botao = '#F2B705', botao_forma = 'pilula', texto_botao = 'Quero reservar', instagram = 'pula.festa' where id = $1`, [idA]));
+const apA = (await como(null, () => q('select vitrine_loja($1) j', [slugA]))).rows[0].j.loja;
+ok(apA.cor_principal === '#0A7A5A' && apA.botao_forma === 'pilula' && apA.texto_botao === 'Quero reservar' && apA.instagram === 'pula.festa' && apA.logo_path.startsWith(idA), 'Link mostra logo, cores e botões escolhidos');
+ok(!!(await tenta(A, `update lojas set logo_path = $2 || '/logo.png' where id = $1`, [idA, idB])), 'Logo só pode ser arquivo da própria locadora');
+ok(!!(await tenta(A, `update lojas set logo_path = $1 || '/../x.png' where id = $1`, [idA])), 'Caminho da logo não escapa da pasta');
+ok(!!(await tenta(A, `update lojas set cor_principal = 'red; background:url(x)' where id = $1`, [idA])), 'Cor só aceita código #RRGGBB');
+ok(!!(await tenta(A, `update lojas set botao_forma = 'estranho' where id = $1`, [idA])), 'Formato de botão só das opções');
+ok(!!(await tenta(A, `update lojas set texto_botao = $2 where id = $1`, [idA, 'x'.repeat(40)])), 'Texto do botão tem limite');
+ok(!!(await tenta(A, `update lojas set instagram = '<script>' where id = $1`, [idA])), 'Instagram só aceita @ válido');
+await como(B, () => q(`update lojas set cor_principal = '#000000' where id = $1`, [idA]));
+ok((await q(`select cor_principal from lojas where id = $1`, [idA])).rows[0].cor_principal === '#0A7A5A', 'Uma locadora não muda a aparência da outra');
 
 // ---------- Conta bloqueada ----------
 await q(`update lojas set plano = 'bloqueado' where id = $1`, [idA]);

@@ -4,6 +4,8 @@ import { supabase, mensagemErro, type Faixa } from '../lib/supabase';
 import { avaliarSenha, formatarTelefone, lerNumero, soDigitos, telefoneValido, toMin } from '../lib/formato';
 import { Botao, Campo, CampoSenha, Folha, useAviso } from '../components/UI';
 import { Ic } from '../components/Icones';
+import { Link } from '../App';
+import { urlFoto } from '../lib/supabase';
 
 export function Ajustes() {
   const { loja, email, recarregar } = useDados();
@@ -47,6 +49,13 @@ export function Ajustes() {
 
   return (
     <>
+      <ul className="grupo-lista mb">
+        <li><Link href="/link">
+          <span className="grupo-ic tang">{loja?.logo_path ? <img src={urlFoto(loja.logo_path) ?? undefined} alt="" style={{ width: 30, height: 30, objectFit: 'contain' }} /> : <Ic n="image" />}</span>
+          <span className="grow"><b>Logo e aparência do link</b><span>Sua logo, cores, botões e Instagram no link de reservas</span></span>
+          <Ic n="chevR" />
+        </Link></li>
+      </ul>
       <form onSubmit={salvar} noValidate>
         <div className="card">
           <h4>Sua locadora</h4>

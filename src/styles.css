@@ -673,3 +673,45 @@ button,[role="button"],.btn,.chip,.bottom a,.nv,.tk-pe{-webkit-user-select:none;
 .acts-g .btn{white-space:normal;min-width:0;text-align:center;line-height:1.15;padding:0 12px}
 .main .item{box-shadow:none;border:1px solid var(--line)}
 .main .tpl,.main .msg-card{box-shadow:none}
+
+/* ================= LINK PERSONALIZADO ================= */
+.vt-head{background:var(--vt-cor,var(--navy));color:var(--vt-cor-txt,#fff)}
+.vt-head p{color:inherit;opacity:.82}
+.vt-head .ball{background:var(--vt-botao,var(--tang))}
+.vt-head .av{background:rgba(255,255,255,.14);color:inherit}
+.vt-logo{display:block;width:84px;height:84px;object-fit:contain;margin:0 auto 12px;border-radius:20px;background:#fff;padding:8px;position:relative;box-shadow:0 6px 18px rgba(0,0,0,.15)}
+.vt-insta{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-weight:800;font-size:14px;color:inherit;text-decoration:none;background:rgba(255,255,255,.14);padding:5px 12px;border-radius:99px;position:relative}
+.vt-insta .ic{width:16px;height:16px}
+.vt-wrap .btn,.vt-bar .btn{border-radius:var(--vt-raio,14px)}
+.vt-wrap .btn.tang,.vt-bar .btn.tang{background:var(--vt-botao,var(--tang));color:var(--vt-botao-txt,#fff)}
+.vt-wrap h3 .n{background:var(--vt-botao,var(--tang));color:var(--vt-botao-txt,#fff)}
+.vt-wrap .fxs button.on{background:var(--vt-cor,var(--navy));color:var(--vt-cor-txt,#fff)}
+.vt-wrap .fxs button.on small{color:inherit;opacity:.75}
+.vt-wrap .sucesso .selo{background:var(--vt-botao,var(--tang));color:var(--vt-botao-txt,#fff)}
+/* tela de personalizar */
+.previa{--r:var(--vt-raio);border-radius:20px;overflow:hidden;border:1px solid var(--line);margin-bottom:16px;background:var(--bg)}
+.previa-topo{background:var(--vt-cor);color:var(--vt-cor-txt);text-align:center;padding:18px 14px 16px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.previa-topo img{width:56px;height:56px;object-fit:contain;background:#fff;border-radius:14px;padding:5px}
+.previa-letra{width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-family:var(--fd);font-weight:800;font-size:22px}
+.previa-topo b{font-family:var(--fd);font-size:20px;font-weight:800}
+.previa-insta{font-size:12px;font-weight:800;background:rgba(255,255,255,.16);padding:3px 10px;border-radius:99px}
+.previa-corpo{padding:12px;display:flex;flex-direction:column;gap:10px}
+.previa-item{background:#fff;border-radius:14px;padding:12px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}
+.previa-n{width:24px;height:24px;border-radius:50%;background:var(--vt-botao);color:var(--vt-botao-txt);display:flex;align-items:center;justify-content:center;font-size:12px}
+.previa-btn{background:var(--vt-botao);color:var(--vt-botao-txt);border-radius:var(--vt-raio);height:46px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;padding:0 14px;text-align:center}
+.cores{display:flex;flex-wrap:wrap;gap:10px}
+.cor{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);position:relative}
+.cor.on{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--navy)}
+.cor .ic{width:18px;height:18px;stroke-width:3;filter:drop-shadow(0 0 2px rgba(0,0,0,.5))}
+.cor-livre{background:conic-gradient(#ff6a2b,#f2b705,#1fae7a,#2f80ed,#7c4dff,#e8417f,#ff6a2b);cursor:pointer}
+.cor-livre input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.cor-livre .ic{pointer-events:none}
+.logo-linha{display:flex;align-items:center;gap:12px}
+.logo-caixa{width:64px;height:64px;border-radius:16px;background:var(--bg);border:1px dashed #c5cbe0;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden;color:var(--muted)}
+.logo-caixa img{width:100%;height:100%;object-fit:contain;padding:4px}
+.chip.forma-pilula{border-radius:99px}.chip.forma-arredondado{border-radius:12px}.chip.forma-reto{border-radius:4px}
+.in-prefixo{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:14px;background:#fff;padding-left:12px}
+.in-prefixo:focus-within{border-color:var(--navy)}
+.in-prefixo span{font-weight:800;color:var(--muted)}
+.in-prefixo .in{border:0!important;box-shadow:none!important;background:transparent;padding-left:4px}
+.aparencia h4{font-family:var(--fd);font-size:18px}

@@ -42,6 +42,7 @@ export interface Loja {
   id: string; nome: string; slug: string; whatsapp: string | null; cidade: string | null; pix_chave: string | null;
   pix_desconto: number; sinal_pct: number; intervalo_min: number; faixas: Faixa[]; contrato: string | null;
   boas_vindas: string | null; plano: 'gratis' | 'mensal' | 'vitalicio' | 'ativo' | 'bloqueado'; plano_ate: string | null;
+  logo_path: string | null; cor_principal: string; cor_botao: string; botao_forma: 'pilula' | 'arredondado' | 'reto'; texto_botao: string | null; instagram: string | null;
 }
 export interface Brinquedo {
   id: string; nome: string; categoria: Categoria; descricao: string | null; preco: number; quantidade: number;

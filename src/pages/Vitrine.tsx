@@ -1,15 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { supabase, mensagemErro, type Brinquedo, type Combo, type Faixa, type FormaPagamento, type Regra } from '../lib/supabase';
+import { supabase, mensagemErro, urlFoto, type Brinquedo, type Combo, type Faixa, type FormaPagamento, type Regra } from '../lib/supabase';
 import { fDataL, hm, hojeISO, linkWhatsApp, maiuscula, moeda, soDigitos, telefoneValido, toMin } from '../lib/formato';
 import { expandir, linhasDe, livres, precoNaData, totais, usoNoHorario, type Escolha } from '../lib/regras';
 import { FotoBrinquedo, Ilustracao } from '../components/Ilustracao';
+import { varsAparencia, type FormaBotao } from '../lib/aparencia';
 import { Logo } from '../components/Marca';
 import { Splash } from '../components/Splash';
 import { Botao, Contador, useAviso } from '../components/UI';
 import { Ic } from '../components/Icones';
 import { TIPOS_EVENTO } from './ReservaEditor';
 
-interface LojaPublica { nome: string; slug: string; whatsapp: string | null; cidade: string | null; pix_desconto: number; sinal_pct: number; intervalo_min: number; faixas: Faixa[]; boas_vindas: string | null; pedido_whatsapp?: boolean }
+interface LojaPublica { nome: string; slug: string; whatsapp: string | null; cidade: string | null; pix_desconto: number; sinal_pct: number; intervalo_min: number; faixas: Faixa[]; boas_vindas: string | null; pedido_whatsapp?: boolean;
+  logo_path?: string | null; cor_principal?: string; cor_botao?: string; botao_forma?: FormaBotao; texto_botao?: string | null; instagram?: string | null }
 interface DadosVitrine { loja: LojaPublica; brinquedos: Brinquedo[]; combos: Combo[]; regras: Regra[] }
 interface Pedido { nome: string; data: string; ini: string; fim: string; itens: string; endereco: string; total: number; porWhats?: boolean; extra?: string }
 
@@ -42,6 +44,19 @@ export function Vitrine({ slug }: { slug: string }) {
       document.title = `${x.loja.nome} · Reservas`;
     });
   }, [slug]);
+
+  // Aplica as cores e o formato de botão escolhidos pela locadora (só nesta página).
+  const lojaV = v && v !== 'carregando' ? v.loja : null;
+  useEffect(() => {
+    if (!lojaV) return;
+    const raiz = document.documentElement.style;
+    const vars = varsAparencia(lojaV);
+    Object.entries(vars).forEach(([k, val]) => raiz.setProperty(k, val));
+    const tema = document.querySelector('meta[name="theme-color"]');
+    const antes = tema?.getAttribute('content');
+    tema?.setAttribute('content', vars['--vt-cor']);
+    return () => { Object.keys(vars).forEach((k) => raiz.removeProperty(k)); if (tema && antes) tema.setAttribute('content', antes); };
+  }, [lojaV]);
 
   const horarioOk = !!(data && ini && fim && toMin(fim) > toMin(ini));
   useEffect(() => {
@@ -116,8 +131,11 @@ export function Vitrine({ slug }: { slug: string }) {
     <div className="vt-head">
       <span className="ball" style={{ width: 120, height: 120, right: -34, top: -34 }} />
       {!curto && <span className="ball" style={{ width: 26, height: 26, left: '6%', top: 22, opacity: 0.9 }} />}
-      {!curto && <div className="av">{(L.nome || '?')[0].toUpperCase()}</div>}
+      {!curto && (L.logo_path
+        ? <img className="vt-logo" src={urlFoto(L.logo_path) ?? undefined} alt={`Logo da ${L.nome}`} />
+        : <div className="av">{(L.nome || '?')[0].toUpperCase()}</div>)}
       <h1>{L.nome}</h1>
+      {!curto && L.instagram && <a className="vt-insta" href={`https://instagram.com/${encodeURIComponent(L.instagram)}`} target="_blank" rel="noopener noreferrer"><Ic n="insta" />@{L.instagram}</a>}
       {!curto && <p>{L.boas_vindas || 'Escolha a data da sua festa e veja na hora os brinquedos livres.'}{L.cidade && <><br /><span className="xs">{L.cidade}</span></>}</p>}
     </div>
   );
@@ -233,7 +251,7 @@ export function Vitrine({ slug }: { slug: string }) {
             {T.desconto_pix > 0 && <><div className="tot muted"><span>Subtotal</span><span>{moeda(T.subtotal)}</span></div><div className="tot muted"><span>Desconto Pix</span><span>− {moeda(T.desconto_pix)}</span></div></>}
             <div className="tot big"><span>Total</span><span>{moeda(T.total)}</span></div>
             <p className="hint mt">{L.pedido_whatsapp ? 'O pedido vai pelo WhatsApp da locadora, que confirma a data com você' : 'É um pedido de reserva: os brinquedos ficam guardados para você e a locadora confirma pelo WhatsApp'}{L.sinal_pct ? `, junto com o sinal de ${String(L.sinal_pct).replace('.', ',')}%` : ''}.</p>
-            <Botao type="submit" carregando={enviando} className="btn tang block mt">{L.pedido_whatsapp ? 'Continuar no WhatsApp' : 'Enviar pedido de reserva'}</Botao>
+            <Botao type="submit" carregando={enviando} className="btn tang block mt">{L.pedido_whatsapp ? 'Continuar no WhatsApp' : L.texto_botao || 'Enviar pedido de reserva'}</Botao>
           </form>
         )}
         <Rodape />

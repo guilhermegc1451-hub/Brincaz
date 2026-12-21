@@ -4,6 +4,7 @@ import { supabase, linkVitrine, mensagemErro } from '../lib/supabase';
 import { limparSlug, slugValido } from '../lib/formato';
 import { Botao, Campo, useAviso } from '../components/UI';
 import { Ic } from '../components/Icones';
+import { PersonalizarLink } from '../components/Aparencia';
 
 export function MeuLink() {
   const { loja, recarregar } = useDados();
@@ -39,16 +40,17 @@ export function MeuLink() {
         </div>
         <a className="btn ghost block mt" href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noopener noreferrer"><Ic n="share" />Compartilhar no WhatsApp</a>
       </div>
-      <div className="card">
-        <h4>Onde colocar o link</h4>
-        <div className="sm b muted">• Na bio do Instagram<br />• Na mensagem automática do WhatsApp Business<br />• No status do WhatsApp quando tiver data livre<br />• Como resposta para “tem disponível para dia tal?”</div>
-      </div>
+      <PersonalizarLink />
       <form className="card" onSubmit={salvar} noValidate>
-        <h4>Personalizar</h4>
+        <h4>Endereço e boas-vindas</h4>
         <Campo rotulo="Final do link" value={slug} onChange={(e) => setSlug(limparSlug(e.target.value))} maxLength={40} ajuda={`${location.host}/l/${slug || '...'} · só letras minúsculas, números e traço.`} />
         <div className="f"><label htmlFor="lk_b">Mensagem de boas-vindas</label><textarea id="lk_b" className="in" maxLength={240} value={boas} onChange={(e) => setBoas(e.target.value)} /></div>
         <Botao type="submit" carregando={salvando} className="btn block">Salvar</Botao>
       </form>
+      <div className="card">
+        <h4>Onde colocar o link</h4>
+        <div className="sm b muted">• Na bio do Instagram<br />• Na mensagem automática do WhatsApp Business<br />• No status do WhatsApp quando tiver data livre<br />• Como resposta para “tem disponível para dia tal?”</div>
+      </div>
     </>
   );
 }
