@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link } from '../App';
 import { useDados } from '../lib/dados';
-import { supabase, mensagemErro, type Reserva } from '../lib/supabase';
+import { supabase, mensagemErro, linkVitrine, type Reserva } from '../lib/supabase';
+import { irPara } from '../lib/rota';
+import { Ilustracao } from '../components/Ilustracao';
 import { addDias, fDataL, hm, hojeISO, linkMapa, maiuscula, moeda, toMin } from '../lib/formato';
 import { restante, resumoItens } from '../lib/regras';
 import { CartaoReserva, FolhaMensagem, ordenar } from '../components/Reserva';
@@ -66,6 +68,12 @@ export function Hoje() {
             <div><b>{receber ? moeda(receber).replace(',00', '') : 'R$ 0'}</b><span>a receber hoje</span></div>
           </div>
         </section>
+          <nav className="atalhos h-atalhos" aria-label="Atalhos">
+            {loja && <button type="button" className="atalho principal" onClick={() => navigator.clipboard?.writeText(linkVitrine(loja.slug)).then(() => avisar('Link copiado! Cole no WhatsApp ou na bio do Instagram.'), () => avisar('Não deu para copiar', true))}><Ic n="copy" /><span><b>Copiar link</b><small>Para os clientes reservarem</small></span></button>}
+            <Link className="atalho" href="/brinquedos"><Ic n="brinquedos" /><span><b>Brinquedos</b><small>{brinquedos.length} {brinquedos.length === 1 ? 'cadastrado' : 'cadastrados'}</small></span></Link>
+            <Link className="atalho" href="/mensagens"><Ic n="msg" /><span><b>Mensagens</b><small>Textos prontos</small></span></Link>
+            <Link className="atalho" href="/agenda"><Ic n="agenda" /><span><b>Agenda</b><small>Ver o mês todo</small></span></Link>
+          </nav>
         {pend.length > 0 && (
           <section className="secao h-pend">
             <div className="st"><h3>Pedidos para confirmar <span className="st-n">{pend.length}</span></h3>{pend.length > 3 && <Link className="link sm" href="/reservas">Ver todos</Link>}</div>
@@ -109,7 +117,17 @@ export function Hoje() {
               })}
             </ol>
           ) : (
-            <div className="vazio-linha"><Ic n="truck" /><span>Nenhuma festa confirmada para hoje.</span></div>
+            <div className="roteiro-vazio">
+              <div className="rv-ill" aria-hidden="true"><Ilustracao c="inflavel" /></div>
+              <div className="grow">
+                <b>Nenhuma festa para entregar hoje</b>
+                <p>Quando tiver festa confirmada, as entregas e retiradas aparecem aqui em ordem de horário, com endereço e botão do WhatsApp.</p>
+                <div className="flex wrap" style={{ gap: 8 }}>
+                  <button type="button" className="btn sm tang" onClick={() => irPara('/reservas/nova')}><Ic n="plus" />Nova reserva</button>
+                  <Link className="btn sm soft" href="/agenda"><Ic n="agenda" />Ver agenda</Link>
+                </div>
+              </div>
+            </div>
           )}
         </section>
         </div>
@@ -117,7 +135,8 @@ export function Hoje() {
           <div className="h-plano"><CartaoPlano /></div>
         {passos.some((p) => !p[0]) && (
           <section className="card ckl mb h-passos">
-            <h4>Primeiros passos</h4>
+            <div className="flex between"><h4>Primeiros passos</h4><span className="st-prog">{passos.filter((p) => p[0]).length} de {passos.length}</span></div>
+            <div className="uso-barra ckl-barra" role="progressbar" aria-valuemin={0} aria-valuemax={passos.length} aria-valuenow={passos.filter((p) => p[0]).length} aria-label="Primeiros passos feitos"><span style={{ width: `${(passos.filter((p) => p[0]).length / passos.length) * 100}%` }} /></div>
             {passos.map(([ok, t, href]) => (
               <Link key={t} className={`it${ok ? ' done' : ''}`} href={href}>
                 <span className="ok">{ok ? <Ic n="check" /> : null}</span><span className="grow">{t}</span>{!ok && <Ic n="chevR" />}

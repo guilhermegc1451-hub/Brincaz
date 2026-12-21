@@ -13,10 +13,11 @@ export function CartaoPlano() {
     <div className={`card plano-cartao mb${perto ? ' perto' : ''}`}>
       <div className="grow">
         <b>{cheioR ? 'Você chegou ao limite de reservas do mês' : cheioB ? 'Você chegou ao limite de brinquedos' : 'Plano Grátis'}</b>
-        <span>
-          {uso.reservas_mes} de {uso.limite_reservas} reservas este mês · {uso.brinquedos} de {uso.limite_brinquedos} brinquedos
-          {cheioR && '. Os novos pedidos do link chegam pelo seu WhatsApp.'}
-        </span>
+        <div className="plano-linhas">
+          <div><span>Reservas este mês</span><span>{uso.reservas_mes} de {uso.limite_reservas}</span><i><em style={{ width: `${Math.min(100, (uso.reservas_mes / uso.limite_reservas) * 100)}%` }} className={cheioR ? 'cheio' : ''} /></i></div>
+          <div><span>Brinquedos</span><span>{uso.brinquedos} de {uso.limite_brinquedos}</span><i><em style={{ width: `${Math.min(100, (uso.brinquedos / uso.limite_brinquedos) * 100)}%` }} className={cheioB ? 'cheio' : ''} /></i></div>
+        </div>
+        {cheioR && <span className="plano-aviso-txt">Os novos pedidos do link chegam pelo seu WhatsApp.</span>}
       </div>
       <Link className="btn sm tang" href="/planos"><Ic n="star" />Ver planos</Link>
     </div>
