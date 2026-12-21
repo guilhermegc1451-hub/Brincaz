@@ -54,7 +54,7 @@ export function Agenda() {
       </div>
 
       <div className="st"><h3>{maiuscula(fDataL(dia))}</h3><button className="btn sm tang" onClick={() => irPara(`/reservas/nova?data=${dia}`)}><Ic n="plus" />Reservar</button></div>
-      {doSel.length ? doSel.map((r) => <CartaoReserva key={r.id} r={r} />) : <div className="card muted b sm">Nenhuma reserva neste dia.</div>}
+      {doSel.length ? doSel.map((r) => <CartaoReserva key={r.id} r={r} semData />) : <div className="vazio-linha"><span>Nenhuma reserva neste dia.</span></div>}
       {outras.length > 0 && (
         <details className="mt"><summary className="b sm muted" style={{ cursor: 'pointer' }}>{outras.length} concluída(s) ou cancelada(s)</summary>
           <div className="mt">{outras.map((r) => <CartaoReserva key={r.id} r={r} />)}</div></details>

@@ -1,35 +1,57 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from '../App';
 import { useDados } from '../lib/dados';
 import { supabase } from '../lib/supabase';
 import { abrirAjuda, abrirSugestao } from '../lib/rota';
 import { Ic, type NomeIcone } from '../components/Icones';
 
+type Item = { ic: NomeIcone; t: string; s?: string; href?: string; acao?: () => void; cor?: 'tang' | 'navy' };
+
+function Grupo({ titulo, itens }: { titulo: string; itens: Item[] }) {
+  return (
+    <section className="grupo">
+      <h3 className="grupo-t">{titulo}</h3>
+      <ul className="grupo-lista">
+        {itens.map((i) => {
+          const dentro: ReactNode = <>
+            <span className={`grupo-ic${i.cor ? ' ' + i.cor : ''}`}><Ic n={i.ic} /></span>
+            <span className="grow"><b>{i.t}</b>{i.s && <span>{i.s}</span>}</span>
+            <Ic n="chevR" />
+          </>;
+          return <li key={i.t}>{i.href ? <Link href={i.href}>{dentro}</Link> : <button type="button" onClick={i.acao}>{dentro}</button>}</li>;
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export function Mais() {
-  const { clientes, email } = useDados();
+  const { clientes, email, loja } = useDados();
   const [admin, setAdmin] = useState(false);
   useEffect(() => { supabase.rpc('sou_admin').then(({ data }) => setAdmin(data === true)); }, []);
-  const itens: [string, NomeIcone, string, string][] = [
-    ['/planos', 'star', 'Planos', 'Seu plano e assinatura'],
-    ['/clientes', 'users', 'Clientes', `${clientes.length} cadastrados`],
-    ['/mensagens', 'msg', 'Mensagens prontas', 'Textos para o WhatsApp'],
-    ['/combos', 'combo', 'Combos', 'Pacotes com preço especial'],
-    ['/precos', 'tag', 'Preços especiais', 'Fim de semana e datas'],
-    ['/link', 'link', 'Meu link de reservas', 'Copiar e compartilhar'],
-    ['/ajustes', 'cog', 'Ajustes', 'Pix, sinal, horários, contrato'],
-  ];
+
   return (
     <>
-      <div className="mais">
-        {itens.map(([h, i, t, s]) => <Link key={h} href={h}><span className="fi"><Ic n={i} /></span>{t}<span>{s}</span></Link>)}
-        <button type="button" onClick={abrirAjuda}><span className="fi"><Ic n="ajuda" /></span>Ajuda<span>Onde fica cada coisa e dúvidas</span></button>
-        <button type="button" onClick={abrirSugestao}><span className="fi"><Ic n="ideia" /></span>Enviar sugestão<span>Conte o que podemos melhorar</span></button>
-        {admin && <Link href="/sugestoes"><span className="fi"><Ic n="star" /></span>Sugestões recebidas<span>Área da equipe BRINCAZ</span></Link>}
-      </div>
-      <div className="card mt2 flex between">
-        <div className="grow"><b className="ell" style={{ display: 'block' }}>{email}</b><div className="xs muted b">Conta</div></div>
+      <Grupo titulo="Sua locadora" itens={[
+        { ic: 'link', t: 'Meu link de reservas', s: 'Copiar e mandar para os clientes', href: '/link', cor: 'tang' },
+        { ic: 'users', t: 'Clientes', s: `${clientes.length} ${clientes.length === 1 ? 'cadastrado' : 'cadastrados'}`, href: '/clientes' },
+        { ic: 'msg', t: 'Mensagens prontas', s: 'Textos para o WhatsApp', href: '/mensagens' },
+        { ic: 'combo', t: 'Combos', s: 'Pacotes com preço especial', href: '/combos' },
+        { ic: 'tag', t: 'Preços especiais', s: 'Fim de semana e datas', href: '/precos' },
+      ]} />
+      <Grupo titulo="Conta" itens={[
+        { ic: 'star', t: 'Planos', s: loja?.plano === 'gratis' ? 'Plano Grátis' : 'Seu plano e assinatura', href: '/planos', cor: 'tang' },
+        { ic: 'cog', t: 'Ajustes', s: 'Pix, sinal, horários, contrato e senha', href: '/ajustes' },
+      ]} />
+      <Grupo titulo="Ajuda" itens={[
+        { ic: 'ajuda', t: 'Central de ajuda', s: 'Onde fica cada coisa e dúvidas', acao: abrirAjuda },
+        { ic: 'ideia', t: 'Enviar sugestão', s: 'Conte o que podemos melhorar', acao: abrirSugestao },
+        ...(admin ? [{ ic: 'star' as NomeIcone, t: 'Sugestões recebidas', s: 'Área da equipe BRINCAZ', href: '/sugestoes', cor: 'navy' as const }] : []),
+      ]} />
+      <section className="conta">
+        <div className="grow"><b className="ell">{email}</b><span>Conectado</span></div>
         <button className="btn sm ghost" onClick={() => confirm('Sair da sua conta?') && supabase.auth.signOut()}><Ic n="sair" />Sair</button>
-      </div>
+      </section>
     </>
   );
 }

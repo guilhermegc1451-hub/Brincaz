@@ -15,7 +15,7 @@ interface Dados {
   erro: boolean;
   recarregar: () => Promise<void>;
 }
-const Ctx = createContext<Dados>(null as unknown as Dados);
+export const Ctx = createContext<Dados>(null as unknown as Dados);
 export const useDados = () => useContext(Ctx);
 
 const n = (v: unknown) => Number(v ?? 0);

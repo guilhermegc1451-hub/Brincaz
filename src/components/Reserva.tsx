@@ -1,5 +1,5 @@
 import { Link } from '../App';
-import { Situacao, Folha, useAviso } from './UI';
+import { Folha, useAviso } from './UI';
 import { Ic } from './Icones';
 import { useDados } from '../lib/dados';
 import { preencher } from '../lib/mensagens';
@@ -10,17 +10,23 @@ import type { Reserva } from '../lib/supabase';
 export const horario = (r: Pick<Reserva, 'hora_inicio' | 'hora_fim'>) => `${hm(r.hora_inicio)} às ${hm(r.hora_fim)}`;
 export const ordenar = (a: Reserva, b: Reserva) => (a.data + hm(a.hora_inicio)).localeCompare(b.data + hm(b.hora_inicio));
 
-export function CartaoReserva({ r }: { r: Reserva }) {
+const ROTULO_STATUS: Record<Reserva['status'], string> = { pre_reserva: 'Para confirmar', confirmada: 'Confirmada', concluida: 'Concluída', cancelada: 'Cancelada' };
+
+export function CartaoReserva({ r, semData }: { r: Reserva; semData?: boolean }) {
   const d = dt(r.data);
   const falta = restante(r);
+  const hoje = r.data === hojeISO();
   return (
-    <Link className="item" href={`/reservas/${r.id}`} style={{ textDecoration: 'none' }}>
-      <div className={`datebox${r.data === hojeISO() ? ' hj' : ''}`}><b>{d.getDate()}</b><span>{MES_C[d.getMonth()]}</span></div>
-      <div className="grow"><div className="nm ell">{r.cliente_nome}</div><div className="meta ell">{horario(r)} · {resumoItens(r)}</div></div>
-      <div className="rt">
-        <Situacao s={r.status} />
-        <span className="b sm">{moeda(r.total)}</span>
-        {ATIVAS.includes(r.status) && falta > 0 && <span className="xs muted b">falta {moeda(falta)}</span>}
+    <Link className={`tk tk-${r.status}`} href={`/reservas/${r.id}`}>
+      {!semData && <div className={`tk-dia${hoje ? ' hj' : ''}`}><b>{d.getDate()}</b><span>{hoje ? 'hoje' : MES_C[d.getMonth()]}</span></div>}
+      <div className="tk-corpo">
+        <div className="tk-linha1"><span className="tk-nome">{r.cliente_nome}</span><span className="tk-valor">{moeda(r.total)}</span></div>
+        <div className="tk-hora"><Ic n="clock" />{horario(r)}{r.origem === 'link' && r.status === 'pre_reserva' && <span className="tk-link">pelo link</span>}</div>
+        <div className="tk-itens">{resumoItens(r)}</div>
+        <div className="tk-pe">
+          <span className="tk-status">{ROTULO_STATUS[r.status]}</span>
+          {ATIVAS.includes(r.status) && (falta > 0 ? <span className="tk-falta">falta {moeda(falta)}</span> : <span className="tk-pago"><Ic n="check" />pago</span>)}
+        </div>
       </div>
     </Link>
   );

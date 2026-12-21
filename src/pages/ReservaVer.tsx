@@ -7,7 +7,7 @@ import { fDataL, formatarTelefone, linkMapa, linkWhatsApp, maiuscula, moeda } fr
 import { ATIVAS, restante } from '../lib/regras';
 import { FolhaMensagem, horario } from '../components/Reserva';
 import { Ic } from '../components/Icones';
-import { Interruptor, Situacao, useAviso, Vazio } from '../components/UI';
+import { Interruptor, useAviso, Vazio } from '../components/UI';
 import { Ilustracao } from '../components/Ilustracao';
 
 const FORMA: Record<string, string> = { pix: 'Pix', dinheiro: 'Dinheiro', cartao: 'Cartão', combinar: 'A combinar' };
@@ -44,39 +44,51 @@ export function ReservaVer({ id }: { id: string }) {
     irPara('/reservas', true);
   }
 
+  const ROT: Record<StatusReserva, string> = { pre_reserva: 'Para confirmar', confirmada: 'Confirmada', concluida: 'Concluída', cancelada: 'Cancelada' };
+  const pagoPct = r.total > 0 ? Math.round(((r.total - falta) / r.total) * 100) : 100;
+
   return (
     <>
-      <div className="flex wrap mb">
-        <Situacao s={r.status} />
-        {r.origem === 'link' && <span className="pill p-warn">veio pelo link</span>}
-        {r.tipo_evento && <span className="pill p-conc">{r.tipo_evento}</span>}
-      </div>
-      <h2 style={{ fontSize: 24, fontWeight: 900, marginBottom: 12 }}>{r.cliente_nome}</h2>
+      <section className={`rv-topo tk-${r.status}`}>
+        <div className="rv-chips">
+          <span className="rv-status">{ROT[r.status]}</span>
+          {r.origem === 'link' && <span className="rv-chip">veio pelo link</span>}
+          {r.tipo_evento && <span className="rv-chip">{r.tipo_evento}</span>}
+        </div>
+        <h2>{r.cliente_nome}</h2>
+        <p className="rv-quando"><Ic n="agenda" />{maiuscula(fDataL(r.data))}<span aria-hidden="true">·</span><Ic n="clock" />{horario(r)}</p>
+      </section>
 
-      <div className="card"><dl className="kv">
-        <dt>Data</dt><dd>{maiuscula(fDataL(r.data))}</dd>
-        <dt>Horário</dt><dd>{horario(r)}</dd>
-        <dt>WhatsApp</dt><dd>{r.cliente_whatsapp ? <a className="link" href={linkWhatsApp(r.cliente_whatsapp, '')} target="_blank" rel="noopener noreferrer">{formatarTelefone(r.cliente_whatsapp)}</a> : '—'}</dd>
-        <dt>Endereço</dt><dd>{r.endereco ? <a className="link" href={linkMapa(r.endereco)} target="_blank" rel="noopener noreferrer">{r.endereco}</a> : '—'}</dd>
-      </dl></div>
+      <ul className="rv-contato">
+        <li>{r.cliente_whatsapp
+          ? <a href={linkWhatsApp(r.cliente_whatsapp, '')} target="_blank" rel="noopener noreferrer"><span className="grupo-ic"><Ic n="wa" /></span><span className="grow"><b>{formatarTelefone(r.cliente_whatsapp)}</b><span>Abrir conversa no WhatsApp</span></span><Ic n="chevR" /></a>
+          : <div><span className="grupo-ic"><Ic n="wa" /></span><span className="grow"><b>Sem WhatsApp</b></span></div>}</li>
+        <li>{r.endereco
+          ? <a href={linkMapa(r.endereco)} target="_blank" rel="noopener noreferrer"><span className="grupo-ic"><Ic n="pin" /></span><span className="grow"><b>{r.endereco}</b><span>Abrir no mapa</span></span><Ic n="chevR" /></a>
+          : <div><span className="grupo-ic"><Ic n="pin" /></span><span className="grow"><b>Sem endereço</b></span></div>}</li>
+      </ul>
 
-      <div className="card"><h4>Brinquedos</h4>
+      <section className="card rv-valores">
+        <h4>Brinquedos</h4>
         {r.reserva_linhas.map((l, i) => <div className="tot" key={i}><span>{l.qtd}x {l.nome}{l.tipo === 'combo' && <span className="xs muted"> (combo)</span>}</span><span>{moeda(l.subtotal)}</span></div>)}
         {r.desconto_pix > 0 && <div className="tot muted"><span>Desconto Pix</span><span>− {moeda(r.desconto_pix)}</span></div>}
         {r.desconto > 0 && <div className="tot muted"><span>Desconto</span><span>− {moeda(r.desconto)}</span></div>}
         <div className="tot big"><span>Total</span><span>{moeda(r.total)}</span></div>
-        <div className="tot"><span>Sinal ({FORMA[r.forma_pagamento]})</span><span>{moeda(r.sinal)}</span></div>
-        <div className="tot b" style={{ color: falta > 0 ? '#b8460f' : '#1d7a46' }}><span>Falta receber</span><span>{moeda(falta)}</span></div>
-      </div>
+        <div className="rv-pago">
+          <div className="uso-barra" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pagoPct} aria-label="Quanto já foi pago"><span style={{ width: `${pagoPct}%` }} className={falta > 0 ? '' : 'ok'} /></div>
+          <div className="flex between sm b"><span>Sinal ({FORMA[r.forma_pagamento]}): {moeda(r.sinal)}</span><span className={falta > 0 ? 'rv-falta' : 'rv-ok'}>{falta > 0 ? `Falta ${moeda(falta)}` : 'Tudo pago'}</span></div>
+        </div>
+      </section>
 
-      <div className="card">
+      <section className="card rv-check">
+        <h4>Andamento</h4>
         <Interruptor titulo="Sinal pago" ajuda={moeda(r.sinal)} marcado={r.sinal_pago} mudar={(v) => campo('sinal_pago', v)} />
         <Interruptor titulo="Pago total" ajuda="Tudo quitado" marcado={r.pago_total} mudar={(v) => campo('pago_total', v)} />
-        <Interruptor titulo="Entregue" marcado={r.entregue} mudar={(v) => campo('entregue', v)} />
-        <Interruptor titulo="Retirado" marcado={r.retirado} mudar={(v) => campo('retirado', v)} />
-      </div>
+        <Interruptor titulo="Entregue" ajuda="Brinquedos montados no local" marcado={r.entregue} mudar={(v) => campo('entregue', v)} />
+        <Interruptor titulo="Retirado" ajuda="Brinquedos de volta" marcado={r.retirado} mudar={(v) => campo('retirado', v)} />
+      </section>
 
-      {r.obs && <div className="card"><h4>Observações</h4><p className="sm" style={{ whiteSpace: 'pre-line' }}>{r.obs}</p></div>}
+      {r.obs && <section className="card"><h4>Observações</h4><p className="sm" style={{ whiteSpace: 'pre-line' }}>{r.obs}</p></section>}
 
       <div className="acts-g mt">
         {r.status === 'pre_reserva' && <><button className="btn tang" disabled={ocupado} onClick={() => status('confirmada')}><Ic n="check" />Confirmar</button><button className="btn danger" disabled={ocupado} onClick={() => status('cancelada')}>Recusar</button></>}

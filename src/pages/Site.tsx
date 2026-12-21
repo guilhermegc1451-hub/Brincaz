@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, WHATSAPP_SUPORTE } from '../App';
+import { Link } from '../App';
+import { WHATSAPP_SUPORTE } from '../lib/config';
 import { Ic, type NomeIcone } from '../components/Icones';
 import { Ilustracao } from '../components/Ilustracao';
 import { Logo } from '../components/Marca';

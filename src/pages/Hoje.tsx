@@ -1,22 +1,26 @@
-import { CartaoPlano } from '../components/CartaoPlano';
 import { useState } from 'react';
 import { Link } from '../App';
 import { useDados } from '../lib/dados';
 import { supabase, mensagemErro, type Reserva } from '../lib/supabase';
 import { addDias, fDataL, hm, hojeISO, linkMapa, maiuscula, moeda, toMin } from '../lib/formato';
-import { ATIVAS, restante, resumoItens } from '../lib/regras';
+import { restante, resumoItens } from '../lib/regras';
 import { CartaoReserva, FolhaMensagem, ordenar } from '../components/Reserva';
+import { CartaoPlano } from '../components/CartaoPlano';
 import { Ic } from '../components/Icones';
 import { useAviso } from '../components/UI';
+
+type Parada = { r: Reserva; tipo: 'entrega' | 'retirada'; hora: string };
 
 export function Hoje() {
   const { loja, brinquedos, reservas, recarregar } = useDados();
   const avisar = useAviso();
   const [msg, setMsg] = useState<Reserva | null>(null);
+  const [mexendo, setMexendo] = useState<string | null>(null);
   const hj = hojeISO();
+  const amanha = addDias(hj, 1);
   const doDia = reservas.filter((r) => r.data === hj && r.status === 'confirmada');
   const pend = reservas.filter((r) => r.status === 'pre_reserva').sort(ordenar);
-  const prox = reservas.filter((r) => r.data > hj && r.data <= addDias(hj, 7) && ATIVAS.includes(r.status)).sort(ordenar);
+  const prox = reservas.filter((r) => r.data > hj && r.data <= addDias(hj, 7) && r.status === 'confirmada').sort(ordenar);
   const receber = doDia.reduce((s, r) => s + restante(r), 0);
   const h = new Date().getHours();
   const saud = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
@@ -26,8 +30,16 @@ export function Hoje() {
     [reservas.length > 0, 'Faça ou receba a primeira reserva', '/link'],
   ];
 
+  const paradas: Parada[] = doDia
+    .flatMap((r) => [{ r, tipo: 'entrega' as const, hora: r.hora_inicio }, { r, tipo: 'retirada' as const, hora: r.hora_fim }])
+    .sort((a, b) => toMin(a.hora) - toMin(b.hora));
+  const feitas = paradas.filter((p) => (p.tipo === 'entrega' ? p.r.entregue : p.r.retirado)).length;
+  const proxima = paradas.find((p) => !(p.tipo === 'entrega' ? p.r.entregue : p.r.retirado));
+
   async function marcar(r: Reserva, campo: 'entregue' | 'retirado') {
+    setMexendo(r.id + campo);
     const { error } = await supabase.from('reservas').update({ [campo]: !r[campo] }).eq('id', r.id);
+    setMexendo(null);
     if (error) return avisar(mensagemErro(error), true);
     await recarregar();
     if (campo === 'retirado' && !r.retirado && restante(r) === 0 && confirm('Brinquedos retirados e tudo pago. Marcar esta reserva como concluída?')) {
@@ -36,72 +48,94 @@ export function Hoje() {
     }
   }
 
-  const bloco = (r: Reserva, tipo: 'entrega' | 'retirada') => {
-    const feito = tipo === 'entrega' ? r.entregue : r.retirado;
-    const falta = restante(r);
-    return (
-      <div className={`rota${feito ? ' feito' : ''}`} key={r.id + tipo}>
-        <div className="flex" style={{ alignItems: 'flex-start' }}>
-          <div className="hr">{hm(tipo === 'entrega' ? r.hora_inicio : r.hora_fim)}</div>
-          <Link className="grow" href={`/reservas/${r.id}`} style={{ textDecoration: 'none' }}>
-            <div className="b">{r.cliente_nome}</div>
-            <div className="sm muted b">{resumoItens(r)}</div>
-            {r.endereco && <div className="sm" style={{ marginTop: 4 }}>{r.endereco}</div>}
-          </Link>
-          {falta > 0 ? <span className="pill p-warn">receber {moeda(falta)}</span> : <span className="pill p-ok">pago</span>}
-        </div>
-        <div className="acts">
-          {r.endereco && <a className="btn sm soft" href={linkMapa(r.endereco)} target="_blank" rel="noopener noreferrer"><Ic n="pin" />Mapa</a>}
-          <button className="btn sm soft" onClick={() => setMsg(r)}><Ic n="wa" />WhatsApp</button>
-          <button className={`btn sm${feito ? ' ghost' : ''}`} onClick={() => marcar(r, tipo === 'entrega' ? 'entregue' : 'retirado')}>
-            <Ic n={feito ? 'volta' : 'check'} />{feito ? 'Desfazer' : tipo === 'entrega' ? 'Entregue' : 'Retirado'}
-          </button>
-        </div>
-      </div>
-    );
-  };
+  // Próximos dias agrupados por data
+  const grupos = prox.reduce<Record<string, Reserva[]>>((g, r) => { (g[r.data] ||= []).push(r); return g; }, {});
+  const rotuloDia = (d: string) => (d === amanha ? 'Amanhã' : maiuscula(fDataL(d)));
 
   return (
     <>
-      <p className="b muted mb" style={{ marginTop: -4 }}>{saud}! {maiuscula(fDataL(hj))}</p>
+      <section className="resumo">
+        <span className="resumo-bola" aria-hidden="true" />
+        <p className="resumo-saud">{saud}! {maiuscula(fDataL(hj))}</p>
+        <div className="resumo-nums">
+          <div><b>{doDia.length}</b><span>{doDia.length === 1 ? 'festa hoje' : 'festas hoje'}</span></div>
+          <Link href="/reservas"><b>{pend.length}</b><span>para confirmar</span></Link>
+          <div><b>{receber ? moeda(receber).replace(',00', '') : 'R$ 0'}</b><span>a receber hoje</span></div>
+        </div>
+      </section>
+
       <CartaoPlano />
+
       {passos.some((p) => !p[0]) && (
-        <div className="card ckl mb">
+        <section className="card ckl mb">
           <h4>Primeiros passos</h4>
           {passos.map(([ok, t, href]) => (
-            <Link key={t} className={`it${ok ? ' done' : ''}`} href={href} style={{ textDecoration: 'none' }}>
-              <span className="ok">{ok ? '✓' : ''}</span><span className="grow">{t}</span>{!ok && <Ic n="chevR" />}
+            <Link key={t} className={`it${ok ? ' done' : ''}`} href={href}>
+              <span className="ok">{ok ? <Ic n="check" /> : null}</span><span className="grow">{t}</span>{!ok && <Ic n="chevR" />}
             </Link>
           ))}
-        </div>
+        </section>
       )}
-      <div className="stats">
-        <div className="stat hl"><b>{doDia.length}</b><span>festas hoje</span></div>
-        <Link className="stat" href="/reservas" style={{ textDecoration: 'none' }}><b>{pend.length}</b><span>pré-reservas</span></Link>
-        <div className="stat"><b style={{ fontSize: 19 }}>{moeda(receber)}</b><span>a receber hoje</span></div>
-      </div>
 
       {pend.length > 0 && (
-        <>
-          <div className="st"><h3>Pedidos para confirmar</h3><Link className="link sm" href="/reservas">Ver todos</Link></div>
-          {pend.slice(0, 3).map((r) => <CartaoReserva key={r.id} r={r} />)}
-        </>
+        <section className="secao">
+          <div className="st"><h3>Pedidos para confirmar <span className="st-n">{pend.length}</span></h3>{pend.length > 3 && <Link className="link sm" href="/reservas">Ver todos</Link>}</div>
+          <div className="tks">{pend.slice(0, 3).map((r) => <CartaoReserva key={r.id} r={r} />)}</div>
+        </section>
       )}
 
-      <div className="st"><h3 className="flex"><Ic n="truck" />Entregas de hoje</h3></div>
-      {doDia.length ? [...doDia].sort((a, b) => toMin(a.hora_inicio) - toMin(b.hora_inicio)).map((r) => bloco(r, 'entrega'))
-        : <div className="card muted b sm">Nenhuma entrega confirmada para hoje.</div>}
+      <section className="secao">
+        <div className="st">
+          <h3>Roteiro de hoje</h3>
+          {paradas.length > 0 && <span className="st-prog">{feitas} de {paradas.length} feitas</span>}
+        </div>
+        {paradas.length ? (
+          <ol className="roteiro">
+            {paradas.map(({ r, tipo, hora }) => {
+              const feito = tipo === 'entrega' ? r.entregue : r.retirado;
+              const campo = tipo === 'entrega' ? 'entregue' : 'retirado';
+              const falta = restante(r);
+              const agora = proxima?.r.id === r.id && proxima.tipo === tipo;
+              return (
+                <li key={r.id + tipo} className={`parada${feito ? ' feita' : ''}${agora ? ' agora' : ''}`}>
+                  <div className="parada-hora"><b>{hm(hora)}</b><span className={`parada-tipo ${tipo}`}>{tipo === 'entrega' ? 'Levar' : 'Buscar'}</span></div>
+                  <span className="parada-ponto" aria-hidden="true">{feito && <Ic n="check" />}</span>
+                  <div className="parada-corpo">
+                    <Link className="parada-info" href={`/reservas/${r.id}`}>
+                      <b>{r.cliente_nome}</b>
+                      <span>{resumoItens(r)}</span>
+                      {r.endereco && <span className="parada-end"><Ic n="pin" />{r.endereco}</span>}
+                    </Link>
+                    {!feito && tipo === 'retirada' && falta > 0 && <p className="parada-cobrar">Receber {moeda(falta)} antes de sair</p>}
+                    {!feito && tipo === 'entrega' && falta > 0 && <p className="parada-cobrar suave">Falta receber {moeda(falta)}</p>}
+                    <div className="parada-acoes">
+                      <button className={`btn sm${feito ? ' ghost' : agora ? ' tang' : ''}`} disabled={mexendo === r.id + campo} onClick={() => marcar(r, campo)}>
+                        {feito ? <><Ic n="volta" />Desfazer</> : <><Ic n="check" />{tipo === 'entrega' ? 'Entreguei' : 'Retirei'}</>}
+                      </button>
+                      {r.endereco && <a className="btn-ic" href={linkMapa(r.endereco)} target="_blank" rel="noopener noreferrer" aria-label={`Abrir endereço de ${r.cliente_nome} no mapa`}><Ic n="pin" /></a>}
+                      <button className="btn-ic" onClick={() => setMsg(r)} aria-label={`Mandar mensagem para ${r.cliente_nome}`}><Ic n="wa" /></button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <div className="vazio-linha"><Ic n="truck" /><span>Nenhuma festa confirmada para hoje.</span></div>
+        )}
+      </section>
 
-      {doDia.length > 0 && (
-        <>
-          <div className="st"><h3 className="flex"><Ic n="volta" />Retiradas de hoje</h3></div>
-          {[...doDia].sort((a, b) => toMin(a.hora_fim) - toMin(b.hora_fim)).map((r) => bloco(r, 'retirada'))}
-        </>
-      )}
-
-      <div className="st"><h3>Próximos 7 dias</h3><Link className="link sm" href="/agenda">Agenda</Link></div>
-      {prox.length ? prox.map((r) => <CartaoReserva key={r.id} r={r} />)
-        : <div className="card muted b sm">Nada marcado para a próxima semana ainda. Que tal mandar seu link para os clientes? <Link className="link" href="/link">Ver meu link</Link></div>}
+      <section className="secao">
+        <div className="st"><h3>Próximos 7 dias</h3><Link className="link sm" href="/agenda">Ver agenda</Link></div>
+        {prox.length ? Object.entries(grupos).map(([d, lista]) => (
+          <div key={d} className="dia-grupo">
+            <h4 className="dia-titulo">{rotuloDia(d)}</h4>
+            <div className="tks">{lista.map((r) => <CartaoReserva key={r.id} r={r} semData />)}</div>
+          </div>
+        )) : (
+          <div className="vazio-linha"><Ic n="link" /><span>Nada marcado para a próxima semana. <Link className="link" href="/link">Mande seu link de reservas</Link> para os clientes.</span></div>
+        )}
+      </section>
 
       {msg && <FolhaMensagem r={msg} fechar={() => setMsg(null)} />}
     </>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { WHATSAPP_SUPORTE } from '../App';
+import { WHATSAPP_SUPORTE } from '../lib/config';
 import { ONDE, PERGUNTAS, buscar } from '../lib/ajuda';
 import { linkWhatsApp } from '../lib/formato';
 import { abrirSugestao, irPara } from '../lib/rota';

@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
-import { Link, WHATSAPP_SUPORTE } from '../App';
+import { Link } from '../App';
+import { WHATSAPP_SUPORTE } from '../lib/config';
 import { Logo } from '../components/Marca';
 
 function Pagina({ titulo, children }: { titulo: string; children: ReactNode }) {

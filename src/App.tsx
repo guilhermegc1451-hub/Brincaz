@@ -31,7 +31,7 @@ import { Planos } from './pages/Planos';
 import { FolhaAjuda } from './components/Ajuda';
 import { FolhaSugestao } from './components/Sugestao';
 
-export const WHATSAPP_SUPORTE = ((import.meta.env.VITE_WHATSAPP_SUPORTE as string | undefined) ?? '').replace(/\D/g, '');
+export { WHATSAPP_SUPORTE } from './lib/config';
 
 export function Link({ href, children, ...rest }: { href: string; children: ReactNode; className?: string; 'aria-current'?: 'page' | undefined; 'aria-label'?: string; style?: React.CSSProperties; tabIndex?: number }) {
   const clicar = (e: MouseEvent) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); irPara(href); };
@@ -133,7 +133,7 @@ async function sair() {
   await supabase.auth.signOut();
 }
 
-function Painel() {
+export function Painel() {
   const caminho = useRota();
   const tela = lerTela(caminho) ?? { nome: 'hoje' as const };
   const { loja, reservas, carregando, erro, recarregar } = useDados();
@@ -215,14 +215,19 @@ function Painel() {
       </main>
 
       <nav className="bottom no-print" aria-label="Menu">
-        {MENU.filter((m) => m.baixo).map((m) => (
-          <Link key={m.href} className={ativaBaixo === tela.nome && m.telas.includes(tela.nome) ? 'on' : ''} href={m.href}><Ic n={m.ic} />{m.rotulo}</Link>
+        {MENU.filter((m) => m.baixo).slice(0, 2).map((m) => (
+          <Link key={m.href} className={m.telas.includes(tela.nome) ? 'on' : ''} href={m.href} aria-current={m.telas.includes(tela.nome) ? 'page' : undefined}><span className="bi"><Ic n={m.ic} /></span>{m.rotulo}</Link>
         ))}
-        <Link className={ativaBaixo === 'mais' ? 'on' : ''} href="/mais"><Ic n="mais" />Mais</Link>
+        {loja && loja.plano !== 'bloqueado' && (
+          <button className="bottom-nova" onClick={novaReserva} aria-label="Nova reserva"><span><Ic n="plus" /></span></button>
+        )}
+        {MENU.filter((m) => m.baixo).slice(2).map((m) => (
+          <Link key={m.href} className={m.telas.includes(tela.nome) ? 'on' : ''} href={m.href} aria-current={m.telas.includes(tela.nome) ? 'page' : undefined}>
+            <span className="bi"><Ic n={m.ic} />{m.href === '/reservas' && pend > 0 && <i className="bi-n">{pend}</i>}</span>{m.rotulo}
+          </Link>
+        ))}
+        <Link className={ativaBaixo === 'mais' ? 'on' : ''} href="/mais"><span className="bi"><Ic n="mais" /></span>Mais</Link>
       </nav>
-      {loja && loja.plano !== 'bloqueado' && ['hoje', 'agenda', 'reservas'].includes(tela.nome) && (
-        <button className="fab no-print" onClick={novaReserva} aria-label="Nova reserva"><Ic n="plus" /></button>
-      )}
       {folha === 'ajuda' && <FolhaAjuda fechar={fecharFolha} />}
       {folha === 'sugestao' && loja && <FolhaSugestao fechar={fecharFolha} />}
     </div>
