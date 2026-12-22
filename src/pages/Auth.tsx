@@ -60,7 +60,7 @@ export function Auth({ modo: modoInicial, aoTrocarSenha, aviso }: { modo: ModoAu
     if (modo === 'entrar' && !senha) er.senha = 'Digite sua senha.';
     if (modo === 'criar' || modo === 'nova-senha') {
       if (!avaliarSenha(senha).valida) er.senha = 'A senha precisa de 8 caracteres, com letra e número.';
-      if (senha !== senha2) er.senha2 = 'As senhas não são iguais.';
+      if (modo === 'nova-senha' && senha !== senha2) er.senha2 = 'As senhas não são iguais.';
     }
     if (modo === 'criar') {
       if (loja.trim().length < 2) er.loja = 'Digite o nome da sua locadora.';
@@ -141,7 +141,7 @@ export function Auth({ modo: modoInicial, aoTrocarSenha, aviso }: { modo: ModoAu
 
   const titulos: Record<Modo, [string, string]> = {
     entrar: ['Entrar', 'Bem-vindo de volta! Entre para ver sua agenda.'],
-    criar: ['Criar conta', 'Em poucos minutos sua locadora está organizada.'],
+    criar: ['Criar conta', 'Comece grátis, sem cartão. Em poucos minutos sua locadora está organizada.'],
     esqueci: ['Esqueci a senha', 'Enviamos um link para você criar uma nova.'],
     'nova-senha': ['Nova senha', 'Escolha uma senha forte para sua conta.'],
     'confira-email': ['Confira seu e-mail', ''],
@@ -166,6 +166,8 @@ export function Auth({ modo: modoInicial, aoTrocarSenha, aviso }: { modo: ModoAu
           {modo === 'confira-email' ? (
             <>
               <div className="ok-box">Enviamos um link de confirmação para <strong>{email}</strong>. Abra o e-mail e toque no link para ativar sua conta.</div>
+              <p className="sm muted" style={{ margin: '0 0 16px' }}>Não chegou em 2 minutos? Olhe a caixa de <b>spam</b> ou <b>promoções</b>. O e-mail vem de <b>nao-responda@brincaz.com.br</b>.</p>
+              {/@(gmail|googlemail)\./i.test(email) && <a className="btn soft block" style={{ marginBottom: 10 }} href="https://mail.google.com/mail/u/0/#search/from%3Abrincaz.com.br" target="_blank" rel="noopener noreferrer">Abrir o Gmail</a>}
               <button className="btn ghost block" onClick={() => trocar('entrar')}>Voltar para entrar</button>
             </>
           ) : (
@@ -200,7 +202,7 @@ export function Auth({ modo: modoInicial, aoTrocarSenha, aviso }: { modo: ModoAu
                   <CampoSenha rotulo={modo === 'nova-senha' ? 'Nova senha' : 'Senha'} valor={senha} mudar={setSenha} erro={erros.senha}
                     mostrarForca={modo === 'criar' || modo === 'nova-senha'} autoComplete={modo === 'entrar' ? 'current-password' : 'new-password'} />
                 )}
-                {(modo === 'criar' || modo === 'nova-senha') && <CampoSenha rotulo="Repita a senha" valor={senha2} mudar={setSenha2} erro={erros.senha2} autoComplete="new-password" />}
+                {modo === 'nova-senha' && <CampoSenha rotulo="Repita a senha" valor={senha2} mudar={setSenha2} erro={erros.senha2} autoComplete="new-password" />}
                 {modo === 'criar' && (
                   <div className="f">
                     <label className="chk" style={{ fontWeight: 600 }}><input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} />

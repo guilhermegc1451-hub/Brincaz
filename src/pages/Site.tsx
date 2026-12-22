@@ -89,6 +89,7 @@ const MOMENTOS: { titulo: string; itens: [NomeIcone, string, string][] }[] = [
   ] },
   { titulo: 'No dia', itens: [
     ['truck', 'Entregas e retiradas', 'As festas do dia em ordem de horário, com o endereço no mapa.'],
+    ['clock', 'Equipe', 'Escale quem vai em cada festa e mande a escala do dia pelo WhatsApp. Nos planos pagos.'],
     ['msg', 'Mensagens prontas', 'Lembrete, confirmação e cobrança em um toque no WhatsApp.'],
     ['doc', 'Contrato pronto', 'O termo de locação sai com os dados da festa para imprimir ou salvar em PDF.'],
   ] },
@@ -144,7 +145,7 @@ export function Site({ logado }: { logado: boolean }) {
             <Link className="btn tang lp-btn" href={cta}>{ctaTexto}</Link>
             {!logado && <Link className="lp-link" href="/entrar">Já tenho conta</Link>}
           </div>
-          <p className="lp-nota">Funciona no navegador. Você e seus clientes não precisam baixar nada.</p>
+          <p className="lp-nota">Grátis para começar, sem cartão. Funciona no navegador: você e seus clientes não precisam baixar nada.</p>
         </div>
         <div className="lp-hero-demo">
           <p className="lp-teste">Teste agora, sem cadastro</p>
@@ -224,6 +225,7 @@ export function Site({ logado }: { logado: boolean }) {
             <ul>
               <li>Brinquedos sem limite</li>
               <li>Reservas sem limite</li>
+              <li>Equipe e escala das festas</li>
               <li>Cancele quando quiser</li>
             </ul>
             <Link className="btn block" href={cta}>{logado ? 'Abrir painel' : 'Criar conta'}</Link>

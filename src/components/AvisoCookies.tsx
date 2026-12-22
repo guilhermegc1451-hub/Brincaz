@@ -25,7 +25,7 @@ export function AvisoCookies({ marketing = false }: { marketing?: boolean }) {
   }
   return (
     <aside className="cookie cookie-escolha" role="region" aria-label="Aviso de cookies">
-      <span className="grow">Usamos cookies essenciais para manter você conectado. Com a sua permissão, também usamos o pixel da Meta nesta página para medir nossos anúncios. {saibaMais}</span>
+      <span className="grow">Usamos cookies para manter você conectado e, se você aceitar, o pixel da Meta para medir nossos anúncios. {saibaMais}</span>
       <div className="cookie-acoes">
         <button className="btn sm soft" onClick={() => escolher(false)}>Só essenciais</button>
         <button className="btn sm" onClick={() => escolher(true)}>Aceitar</button>
