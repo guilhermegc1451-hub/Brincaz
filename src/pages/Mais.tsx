@@ -35,6 +35,7 @@ export function Mais() {
       <Grupo titulo="Sua locadora" itens={[
         { ic: 'link', t: 'Meu link de reservas', s: 'Copiar e mandar para os clientes', href: '/link', cor: 'tang' },
         { ic: 'users', t: 'Clientes', s: `${clientes.length} ${clientes.length === 1 ? 'cadastrado' : 'cadastrados'}`, href: '/clientes' },
+        { ic: 'truck', t: 'Equipe', s: 'Quem vai em cada festa e folgas', href: '/equipe' },
         { ic: 'msg', t: 'Mensagens prontas', s: 'Textos para o WhatsApp', href: '/mensagens' },
         { ic: 'combo', t: 'Combos', s: 'Pacotes com preço especial', href: '/combos' },
         { ic: 'tag', t: 'Preços especiais', s: 'Fim de semana e datas', href: '/precos' },

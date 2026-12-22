@@ -60,6 +60,9 @@ export interface Reserva {
   sinal_pago: boolean; pago_total: boolean; forma_pagamento: FormaPagamento; status: StatusReserva; entregue: boolean; retirado: boolean;
   origem: 'painel' | 'link'; obs: string | null; criado_em: string; reserva_linhas: Linha[]; reserva_ocupa: Ocupa[];
 }
+export interface Pessoa { id: string; nome: string; whatsapp: string | null; funcao: string | null; ativo: boolean }
+export interface Folga { equipe_id: string; data: string }
+export interface Escala { reserva_id: string; equipe_id: string }
 export interface Mensagem { id: string; titulo: string; texto: string; ordem: number }
 
 // Traduz erros para mensagens claras (sem expor detalhes internos).
@@ -85,6 +88,7 @@ export function mensagemErro(e: unknown): string {
     [/CONFIRMACAO_INVALIDA/, 'Digite EXCLUIR para confirmar.'],
     [/NAO_ENCONTRADO/, 'Não encontrado.'],
     [/TimeoutError|Tempo esgotado|Failed to fetch|NetworkError/i, 'A conexão demorou demais. Confira sua internet e tente de novo.'],
+    [/EQUIPE_PLANO_PAGO/, 'A Equipe faz parte dos planos pagos. Assine em Mais › Planos para usar.'],
     [/LIMITE_BRINQUEDOS/, 'O plano Grátis permite até 4 brinquedos. Assine em Mais › Planos para cadastrar sem limite.'],
     [/LIMITE_RESERVAS/, 'Você chegou a 10 reservas este mês no plano Grátis. Assine em Mais › Planos para continuar sem limite.'],
     [/EMAIL_EM_USO|already registered|already been registered/i, 'Esse e-mail já tem conta no BRINCAZ. Toque em “Entrar” ou em “Esqueci a senha”.'],

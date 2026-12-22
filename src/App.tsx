@@ -29,6 +29,7 @@ import { Ajustes } from './pages/Ajustes';
 import { Mais } from './pages/Mais';
 import { Sugestoes } from './pages/Sugestoes';
 import { Planos } from './pages/Planos';
+import { Equipe } from './pages/Equipe';
 import { FolhaAjuda } from './components/Ajuda';
 import { FolhaSugestao } from './components/Sugestao';
 
@@ -149,7 +150,7 @@ const MENU: { href: string; rotulo: string; ic: NomeIcone; telas: string[]; baix
 ];
 const TITULOS: Record<string, string> = {
   hoje: 'Hoje', agenda: 'Agenda', reservas: 'Reservas', reserva: 'Reserva', nova: 'Nova reserva', editar: 'Editar reserva', contrato: 'Contrato',
-  brinquedos: 'Brinquedos', combos: 'Combos', precos: 'Preços especiais', clientes: 'Clientes', mensagens: 'Mensagens prontas',
+  brinquedos: 'Brinquedos', combos: 'Combos', precos: 'Preços especiais', clientes: 'Clientes', equipe: 'Equipe', mensagens: 'Mensagens prontas',
   link: 'Meu link de reservas', ajustes: 'Ajustes', mais: 'Mais', sugestoes: 'Sugestões recebidas', planos: 'Planos',
 };
 const VOLTAR: Record<string, string> = { reserva: '/reservas', nova: '/reservas', editar: '', contrato: '', combos: '/mais', precos: '/mais', clientes: '/mais', mensagens: '/mais', link: '/mais', ajustes: '/mais', sugestoes: '/mais', planos: '/mais' };
@@ -197,6 +198,7 @@ export function Painel() {
     case 'mais': pagina = <Mais />; break;
     case 'sugestoes': pagina = <Sugestoes />; break;
     case 'planos': pagina = <Planos />; break;
+    case 'equipe': pagina = <Equipe />; break;
     default: pagina = <Hoje />;
   }
   const voltar = tela.nome === 'editar' || tela.nome === 'contrato' ? `/reservas/${tela.id}` : VOLTAR[tela.nome];

@@ -5,6 +5,7 @@ import { irPara, param } from '../lib/rota';
 import { supabase, mensagemErro, type Reserva, type StatusReserva } from '../lib/supabase';
 import { fDataL, formatarTelefone, linkMapa, linkWhatsApp, maiuscula, moeda } from '../lib/formato';
 import { ATIVAS, restante } from '../lib/regras';
+import { planoPago, situacao } from '../lib/equipe';
 import { FolhaMensagem, horario } from '../components/Reserva';
 import { Ic } from '../components/Icones';
 import { Interruptor, useAviso, Vazio } from '../components/UI';
@@ -92,6 +93,8 @@ export function ReservaVer({ id }: { id: string }) {
         <Interruptor titulo="Retirado" ajuda="Brinquedos de volta" marcado={r.retirado} mudar={(v) => campo('retirado', v)} />
       </section>
 
+      <SecaoEquipe r={r} />
+
       <div className="acts-g mt">
         {r.status === 'pre_reserva' && <><button className="btn tang" disabled={ocupado} onClick={() => status('confirmada')}><Ic n="check" />Confirmar</button><button className="btn danger" disabled={ocupado} onClick={() => status('cancelada')}>Recusar</button></>}
         {r.status === 'confirmada' && <><button className="btn" disabled={ocupado} onClick={() => status('concluida')}><Ic n="check" />Concluir</button><button className="btn danger" disabled={ocupado} onClick={() => status('cancelada')}>Cancelar</button></>}
@@ -106,5 +109,40 @@ export function ReservaVer({ id }: { id: string }) {
       </div>
       {msg !== null && <FolhaMensagem r={r as Reserva} destaque={msg || undefined} fechar={() => setMsg(null)} />}
     </div>
+  );
+}
+
+function SecaoEquipe({ r }: { r: Reserva }) {
+  const { loja, equipe, escala, folgas, reservas, recarregar } = useDados();
+  const avisar = useAviso();
+  const [mexendo, setMexendo] = useState('');
+  if (!planoPago(loja?.plano, loja?.plano_ate)) {
+    return <section className="card rv-equipe"><h4>Equipe</h4><p className="sm muted">Escale quem vai montar e entregar. Disponível nos planos pagos.</p><Link className="btn sm soft mt" href="/planos"><Ic n="star" />Ver planos</Link></section>;
+  }
+  const ativos = equipe.filter((p) => p.ativo || escala.some((e) => e.reserva_id === r.id && e.equipe_id === p.id));
+  async function marcar(id: string, v: boolean) {
+    setMexendo(id);
+    const { error } = v
+      ? await supabase.from('reserva_equipe').insert({ reserva_id: r.id, equipe_id: id, loja_id: loja!.id })
+      : await supabase.from('reserva_equipe').delete().eq('reserva_id', r.id).eq('equipe_id', id);
+    setMexendo('');
+    if (error) return avisar(mensagemErro(error), true);
+    await recarregar();
+  }
+  return (
+    <section className="card rv-equipe">
+      <div className="flex between"><h4>Quem vai</h4><Link className="xs b" href="/equipe">Ver equipe</Link></div>
+      {ativos.length ? ativos.map((p) => {
+        const marcado = escala.some((e) => e.reserva_id === r.id && e.equipe_id === p.id);
+        const s = situacao(p, r, reservas, escala, folgas, loja?.intervalo_min ?? 0);
+        const dica = s.tipo === 'folga' ? 'De folga nesse dia' : s.tipo === 'ocupado' ? `Em outra festa: ${s.r.cliente_nome}, ${horario(s.r)}` : marcado ? 'Escalado' : 'Livre';
+        return (
+          <label key={p.id} className={`sw eq-sw${s.tipo !== 'livre' ? ' alerta' : ''}`}>
+            <span><b>{p.nome}</b><span className="hint">{dica}</span></span>
+            <input type="checkbox" className="tg" checked={marcado} disabled={mexendo === p.id} onChange={(e) => marcar(p.id, e.target.checked)} />
+          </label>
+        );
+      }) : <p className="sm muted">Nenhuma pessoa cadastrada. <Link className="b" href="/equipe">Adicionar equipe</Link></p>}
+    </section>
   );
 }

@@ -16,10 +16,10 @@ await db.exec(`
   grant usage on schema public, auth to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
 `);
-for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql', '008_cadastro_unico.sql'])
+for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql', '008_cadastro_unico.sql', '009_equipe.sql'])
   await db.exec(readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 // roda de novo: as migrations podem ser executadas mais de uma vez
-for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql', '008_cadastro_unico.sql'])
+for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql', '008_cadastro_unico.sql', '009_equipe.sql'])
   await db.exec(readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 ok(true, 'Migrations rodam duas vezes sem erro');
 
@@ -241,6 +241,28 @@ ok(/CONFIRMACAO/.test(await tenta(B, `select excluir_conta('sim')`)), 'Excluir c
 await como(B, () => q(`select excluir_conta('EXCLUIR')`));
 ok((await q(`select count(*)::int n from lojas where id = $1`, [idB])).rows[0].n === 0 && (await q(`select count(*)::int n from auth.users where id = $1`, [B])).rows[0].n === 0, 'Excluir conta apaga a locadora e o login');
 ok((await q(`select count(*)::int n from lojas where id = $1`, [idA])).rows[0].n === 1, 'Excluir uma conta não mexe nas outras');
+
+// ---------- Equipe (só planos pagos) ----------
+ok(/EQUIPE_PLANO_PAGO/.test(await tenta(A, `insert into equipe (loja_id, nome) values ($1, 'Carlos')`, [idA])), 'Grátis não cadastra funcionário');
+await q(`update lojas set plano = 'vitalicio' where id = $1`, [idA]);
+const carlos = (await como(A, () => q(`insert into equipe (loja_id, nome, whatsapp, funcao) values ($1, 'Carlos', '11977776666', 'Montador') returning id`, [idA]))).rows[0].id;
+ok(!!carlos, 'Plano pago cadastra funcionário');
+ok((await como(C, () => q('select * from equipe'))).rows.length === 0, 'Outra locadora não vê a equipe da A');
+ok(!!(await tenta(C, `insert into equipe (loja_id, nome) values ($1, 'Invasor')`, [idA])), 'Outra locadora não cadastra funcionário na A');
+ok((await como(C, () => q(`update equipe set nome = 'X' where id = $1 returning id`, [carlos]))).rows.length === 0, 'Outra locadora não altera funcionário da A');
+await como(A, () => q(`update equipe set loja_id = $2 where id = $1`, [carlos, idC]));
+ok((await q('select loja_id from equipe where id = $1', [carlos])).rows[0].loja_id === idA, 'Funcionário não muda de locadora');
+await como(A, () => q(`insert into reserva_equipe (reserva_id, equipe_id, loja_id) values ($1, $2, $3)`, [r3, carlos, idA]));
+ok((await como(A, () => q('select count(*)::int n from reserva_equipe where reserva_id = $1', [r3]))).rows[0].n === 1, 'Dono escala funcionário na festa');
+ok(!!(await tenta(C, `insert into reserva_equipe (reserva_id, equipe_id, loja_id) values ($1, $2, $3)`, [r3, carlos, idC])), 'Outra locadora não mexe na escala da A');
+await q(`update lojas set plano = 'vitalicio' where id = $1`, [idC]);
+const pedroB = (await como(C, () => q(`insert into equipe (loja_id, nome) values ($1, 'Pedro') returning id`, [idC]))).rows[0].id;
+ok(!!(await tenta(A, `insert into reserva_equipe (reserva_id, equipe_id, loja_id) values ($1, $2, $3)`, [r3, pedroB, idA])), 'Funcionário de outra locadora não entra na festa da A');
+await como(A, () => q(`insert into equipe_folgas (equipe_id, loja_id, data) values ($1, $2, $3)`, [carlos, idA, sabado]));
+ok((await como(C, () => q('select * from equipe_folgas'))).rows.length === 0, 'Outra locadora não vê as folgas da A');
+ok(!!(await tenta(null, 'select * from equipe')), 'Visitante sem login não lê a equipe');
+await q(`update lojas set plano = 'gratis' where id in ($1, $2)`, [idA, idC]);
+ok(/EQUIPE_PLANO_PAGO/.test(await tenta(A, `insert into reserva_equipe (reserva_id, equipe_id, loja_id) values ($1, $2, $3)`, [r4, carlos, idA])), 'Grátis não escala equipe');
 
 // ---------- Um cadastro por e-mail e WhatsApp ----------
 const D = '44444444-4444-4444-4444-444444444444', E = '55555555-5555-5555-5555-555555555555';

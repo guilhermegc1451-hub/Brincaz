@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useDados } from '../lib/dados';
 import { irPara } from '../lib/rota';
 import { supabase, mensagemErro, type Cliente } from '../lib/supabase';
-import { fData, formatarTelefone, linkWhatsApp, primeiroNome, soDigitos, telefoneValido } from '../lib/formato';
+import { fData, formatarTelefone, linkMapa, linkWhatsApp, primeiroNome, soDigitos, telefoneValido } from '../lib/formato';
 import { CartaoReserva, ordenar } from '../components/Reserva';
 import { Ilustracao } from '../components/Ilustracao';
 import { Botao, Campo, Folha, useAviso, Vazio } from '../components/UI';
@@ -63,6 +63,7 @@ function FolhaCliente({ c, fechar }: { c: Cliente; fechar: () => void }) {
           <Campo rotulo="Nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} />
           <Campo rotulo="WhatsApp" type="tel" inputMode="tel" value={whats} onChange={(e) => setWhats(e.target.value)} maxLength={20} />
           <Campo rotulo="Endereço" value={endereco} onChange={(e) => setEndereco(e.target.value)} maxLength={200} />
+          {endereco.trim() && <a className="btn sm soft mb" href={linkMapa(endereco.trim())} target="_blank" rel="noopener noreferrer"><Ic n="pin" />Abrir no mapa</a>}
           <div className="f" style={{ margin: 0 }}><label htmlFor="cl_obs">Observações</label><textarea id="cl_obs" className="in" maxLength={500} value={obs} onChange={(e) => setObs(e.target.value)} /></div>
         </div>
         <div className="acts-g mt">
