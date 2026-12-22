@@ -912,3 +912,6 @@ button,[role="button"],.btn,.chip,.bottom a,.nv,.tk-pe{-webkit-user-select:none;
 .plano-cartao .grow{flex:1 1 220px;min-width:0}
 .plano-cartao .plano-linhas span{font-size:13px}
 @media(max-width:1099px){.plano-cartao>.btn{flex:1 1 100%;justify-content:center}}
+.cookie-escolha{flex-wrap:wrap}
+.cookie-acoes{display:flex;gap:8px;flex:none}
+@media(max-width:520px){.cookie-escolha .cookie-acoes{width:100%}.cookie-escolha .cookie-acoes .btn{flex:1;justify-content:center}}

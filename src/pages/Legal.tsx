@@ -28,9 +28,11 @@ export function Privacidade() {
       <h2>O que aparece no link de reservas</h2>
       <p>O link público mostra só o nome da locadora, os brinquedos, os preços e os horários ocupados. Nunca mostra nome, telefone ou endereço de outros clientes.</p>
       <h2>Quem mais recebe dados</h2>
-      <p>Usamos fornecedores para o sistema funcionar: Supabase (banco de dados e login), Vercel (hospedagem do site) e Stripe (pagamentos dos planos). Eles só recebem o necessário para prestar esse serviço.</p>
+      <p>Usamos fornecedores para o sistema funcionar: Supabase (banco de dados e login), Vercel (hospedagem do site), Stripe (pagamentos dos planos), Resend (envio de e-mails do sistema), Cloudflare (verificação “não sou robô”) e Meta (medição dos anúncios, só com sua permissão). Eles só recebem o necessário para prestar esse serviço.</p>
       <h2>Cookies</h2>
-      <p>Usamos apenas armazenamento essencial: manter você conectado e lembrar suas preferências. Não usamos propaganda nem rastreamento.</p>
+      <p><strong>Essenciais:</strong> manter você conectado e lembrar suas preferências. Sempre ativos.</p>
+      <p><strong>Marketing (opcional):</strong> se você clicar em “Aceitar” no aviso de cookies, usamos o pixel da Meta (Facebook e Instagram) apenas nas páginas de divulgação do BRINCAZ (página inicial, entrar e criar conta), para saber quantas visitas e cadastros vieram dos nossos anúncios. Ele nunca roda dentro do painel nem nos links de reserva enviados aos clientes das locadoras. Se clicar em “Só essenciais”, o pixel não é carregado. A Meta trata esses dados conforme a política de privacidade dela.</p>
+      <p><strong>Assinaturas:</strong> quando alguém assina um plano pago, informamos à Meta que houve uma compra (plano e valor), junto com o e-mail em formato codificado (hash SHA-256, que não pode ser lido de volta), para medir quais anúncios trouxeram assinantes. Nenhum outro dado da sua conta, das suas reservas ou dos seus clientes é enviado.</p>
       <h2>Seus direitos</h2>
       <ul>
         <li>Ver e corrigir seus dados a qualquer momento no painel.</li>

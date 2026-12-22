@@ -7,6 +7,7 @@ import { Splash } from './components/Splash';
 import { Ic, type NomeIcone } from './components/Icones';
 import { Logo, Simbolo } from './components/Marca';
 import { AvisoCookies } from './components/AvisoCookies';
+import { pixelPagina } from './lib/pixel';
 import { useAviso } from './components/UI';
 import { Site } from './pages/Site';
 import { Auth, type ModoAuth } from './pages/Auth';
@@ -81,6 +82,15 @@ export function App() {
     return () => data.subscription.unsubscribe();
   }, []);
 
+  // Meta Pixel: só nas páginas de divulgação, sem login e com consentimento.
+  useEffect(() => {
+    if (!pronto || sessao || recuperacao) return;
+    const marcar = () => pixelPagina(caminho);
+    marcar();
+    window.addEventListener('brincaz:cookies', marcar);
+    return () => window.removeEventListener('brincaz:cookies', marcar);
+  }, [pronto, sessao, recuperacao, caminho]);
+
   if (!configurado) {
     return (
       <main className="auth"><div className="form" style={{ gridColumn: '1 / -1' }}><div className="box">
@@ -115,7 +125,7 @@ export function App() {
     <>
       {!splashFora && <Splash saindo={splashSaindo} />}
       {conteudo}
-      {pronto && <AvisoCookies />}
+      {pronto && <AvisoCookies marketing={!sessao} />}
     </>
   );
 }

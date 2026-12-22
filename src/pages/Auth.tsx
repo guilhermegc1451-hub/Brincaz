@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from '../App';
+import { pixelCadastro } from '../lib/pixel';
 import { supabase, mensagemErro } from '../lib/supabase';
 import { irPara } from '../lib/rota';
 import { avaliarSenha, emailValido, telefoneValido } from '../lib/formato';
@@ -95,6 +96,7 @@ export function Auth({ modo: modoInicial, aoTrocarSenha, aviso }: { modo: ModoAu
         if (error) throw error;
         // Supabase devolve um usuário "vazio" quando o e-mail já existe
         if (data.user && data.user.identities?.length === 0) { setErros({ email: 'Esse e-mail já tem conta no BRINCAZ. Toque em “Entrar” ou em “Esqueci a senha”.' }); return; }
+        pixelCadastro();
         if (!data.session) setModo('confira-email'); else irPara('/hoje', true);
       } else if (modo === 'esqueci') {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${location.origin}/hoje`, captchaToken });
