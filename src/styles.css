@@ -962,3 +962,9 @@ button,[role="button"],.btn,.chip,.bottom a,.nv,.tk-pe{-webkit-user-select:none;
 .seg button{height:34px;padding:0 11px;border-radius:9px;font-weight:800;font-size:13px;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:#fff;color:var(--navy);box-shadow:var(--sh)}
 @media(max-width:520px){.campo-l{flex-direction:column;align-items:stretch}.seg{display:flex}.seg button{flex:1}}
+.vt-dias{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px;margin-top:10px}
+.vt-dias::-webkit-scrollbar{display:none}
+.vt-dias button{height:36px;padding:0 13px;border-radius:99px;background:var(--soft);font-weight:800;font-size:13px;white-space:nowrap;flex:none;color:var(--navy)}
+.vt-dias button.on{background:var(--vt-cor,var(--navy));color:var(--vt-cor-txt,#fff)}
+.hint.erro{color:#b42318;font-weight:700}
+.vt-prox{opacity:.92}

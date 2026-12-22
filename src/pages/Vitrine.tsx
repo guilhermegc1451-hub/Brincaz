@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { supabase, mensagemErro, urlFoto, type Brinquedo, type Combo, type Faixa, type FormaPagamento, type Regra } from '../lib/supabase';
-import { fDataL, hm, hojeISO, linkWhatsApp, maiuscula, moeda, soDigitos, telefoneValido, toMin } from '../lib/formato';
+import { addDias, dt, fDataL, hm, hojeISO, linkWhatsApp, maiuscula, moeda, soDigitos, telefoneValido, toMin } from '../lib/formato';
 import { expandir, linhasDe, livres, precoNaData, totais, usoNoHorario, type Escolha } from '../lib/regras';
 import { FotoBrinquedo, Ilustracao } from '../components/Ilustracao';
 import { varsAparencia, type FormaBotao } from '../lib/aparencia';
@@ -16,7 +16,23 @@ interface LojaPublica { nome: string; slug: string; whatsapp: string | null; cid
 interface DadosVitrine { loja: LojaPublica; brinquedos: Brinquedo[]; combos: Combo[]; regras: Regra[] }
 interface Pedido { nome: string; data: string; ini: string; fim: string; itens: string; endereco: string; total: number; porWhats?: boolean; extra?: string }
 
+const DIA_C = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const rotuloRapido = (iso: string) => {
+  if (iso === hojeISO()) return 'Hoje';
+  if (iso === addDias(hojeISO(), 1)) return 'Amanhã';
+  const d = dt(iso);
+  return `${DIA_C[d.getDay()]} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+};
+/** Hoje, amanhã e os próximos fins de semana. */
+function datasRapidas() {
+  const h = hojeISO();
+  const lista = [h, addDias(h, 1)];
+  for (let i = 2; lista.length < 7 && i < 30; i++) { const d = addDias(h, i); const w = dt(d).getDay(); if (w === 5 || w === 6 || w === 0) lista.push(d); }
+  return lista;
+}
+
 export function Vitrine({ slug }: { slug: string }) {
+  const proximos = datasRapidas();
   const avisar = useAviso();
   const [v, setV] = useState<DadosVitrine | null | 'carregando'>('carregando');
   const [data, setData] = useState('');
@@ -63,7 +79,9 @@ export function Vitrine({ slug }: { slug: string }) {
     return () => { Object.keys(vars).forEach((k) => raiz.removeProperty(k)); if (tema && antes) tema.setAttribute('content', antes); };
   }, [lojaV]);
 
-  const horarioOk = !!(data && ini && fim && toMin(fim) > toMin(ini));
+  const dataOk = /^\d{4}-\d{2}-\d{2}$/.test(data) && data >= hojeISO() && data <= addDias(hojeISO(), 365);
+  const horaOk = !!(ini && fim && toMin(fim) > toMin(ini));
+  const horarioOk = dataOk && horaOk;
   useEffect(() => {
     if (!horarioOk || v === 'carregando' || !v) { setLivre(null); return; }
     let vivo = true;
@@ -198,7 +216,7 @@ export function Vitrine({ slug }: { slug: string }) {
   const cartao = (k: string, titulo: string, desc: string | null, preco: number, foto: React.ReactNode, disponivel: boolean, max: number | undefined, combo?: boolean) => {
     const q = escolha[k] || 0;
     let acao: React.ReactNode;
-    if (!horarioOk) acao = <span className="xs muted b">Escolha a data e o horário</span>;
+    if (!horarioOk) acao = <span className="xs muted b">{!dataOk && !horaOk ? 'Escolha a data e o horário' : !dataOk ? 'Escolha a data' : 'Escolha o horário'}</span>;
     else if (!livre) acao = <span className="xs muted b">Verificando...</span>;
     else if (!disponivel && !q) acao = <span className="pill p-canc" style={{ textDecoration: 'none' }}>Indisponível nessa data</span>;
     else if (!q) acao = <button className="btn sm tang" onClick={() => mudar(k, 1)}>Adicionar</button>;
@@ -220,7 +238,10 @@ export function Vitrine({ slug }: { slug: string }) {
           <>
             <div className="card">
               <h3><span className="n">1</span>Quando é a festa?</h3>
-              <div className="f" style={{ marginBottom: 6 }}><label htmlFor="vt_d">Data</label><input id="vt_d" className="in" type="date" min={hojeISO()} value={data} onChange={(e) => setData(e.target.value >= hojeISO() ? e.target.value : '')} /></div>
+              <div className="f" style={{ marginBottom: 6 }}><label htmlFor="vt_d">Data</label><input id="vt_d" className="in" type="date" min={hojeISO()} max={addDias(hojeISO(), 365)} value={data} onChange={(e) => setData(e.target.value)} />
+                {dataOk && <span className="hint b">{maiuscula(fDataL(data))}</span>}
+                {data && !dataOk && data.length === 10 && Number(data.slice(0, 4)) >= 2000 && <span className="hint erro">{data < hojeISO() ? 'Essa data já passou. Escolha a partir de hoje.' : 'Escolha uma data até daqui a um ano.'}</span>}</div>
+              <div className="vt-dias" aria-label="Datas rápidas">{proximos.map((d) => <button type="button" key={d} className={data === d ? 'on' : ''} onClick={() => setData(d)}>{rotuloRapido(d)}</button>)}</div>
               <div className="lbl mt">Horário</div>
               {faixas.length > 0 && <div className="fxs">{faixas.map((f) => <button key={f.nome + f.inicio} className={ini === f.inicio && fim === f.fim ? 'on' : ''} onClick={() => { setIni(f.inicio); setFim(f.fim); }}>{f.nome}<small>{f.inicio} às {f.fim}</small></button>)}</div>}
               <div className="row2 mt">
@@ -239,6 +260,7 @@ export function Vitrine({ slug }: { slug: string }) {
                   })}
                 </div>
               ) : <p className="muted b">A locadora ainda está cadastrando os brinquedos. Volte em breve!</p>}
+              {!nItens && <p className="hint mt">{horarioOk ? 'Toque em Adicionar nos brinquedos que quiser.' : 'Escolha a data e o horário para ver o que está livre.'}</p>}
               {v.combos.length > 0 && (
                 <>
                   <div className="lbl mt2" style={{ marginBottom: 10 }}>Combos</div>
@@ -251,6 +273,11 @@ export function Vitrine({ slug }: { slug: string }) {
                   </div>
                 </>
               )}
+            </div>
+            <div className="card vt-prox">
+              <h3><span className="n">3</span>Seus dados</h3>
+              <p className="sm muted b">Depois de escolher os brinquedos, toque em <b>Continuar</b> para colocar seu nome, WhatsApp e o endereço da festa.</p>
+              {nItens > 0 && <button type="button" className="btn tang block mt" onClick={() => { setEtapa('dados'); window.scrollTo(0, 0); }}>Continuar</button>}
             </div>
           </>
         ) : (
