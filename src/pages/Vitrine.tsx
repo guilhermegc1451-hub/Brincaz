@@ -9,8 +9,9 @@ import { Splash } from '../components/Splash';
 import { Botao, Contador, useAviso } from '../components/UI';
 import { Ic } from '../components/Icones';
 import { TIPOS_EVENTO } from './ReservaEditor';
+import { buscarCep, formatarCep, juntarEndereco, lerCampos, type Modo } from '../lib/campos';
 
-interface LojaPublica { nome: string; slug: string; whatsapp: string | null; cidade: string | null; pix_desconto: number; sinal_pct: number; intervalo_min: number; faixas: Faixa[]; boas_vindas: string | null; pedido_whatsapp?: boolean;
+interface LojaPublica { nome: string; slug: string; whatsapp: string | null; cidade: string | null; pix_desconto: number; sinal_pct: number; intervalo_min: number; faixas: Faixa[]; boas_vindas: string | null; pedido_whatsapp?: boolean; campos?: unknown;
   logo_path?: string | null; cor_principal?: string; cor_botao?: string; botao_forma?: FormaBotao; texto_botao?: string | null; instagram?: string | null }
 interface DadosVitrine { loja: LojaPublica; brinquedos: Brinquedo[]; combos: Combo[]; regras: Regra[] }
 interface Pedido { nome: string; data: string; ini: string; fim: string; itens: string; endereco: string; total: number; porWhats?: boolean; extra?: string }
@@ -25,7 +26,10 @@ export function Vitrine({ slug }: { slug: string }) {
   const [escolha, setEscolha] = useState<Escolha>({});
   const [etapa, setEtapa] = useState<'escolher' | 'dados' | 'ok'>('escolher');
   const [forma, setForma] = useState<FormaPagamento>('pix');
-  const [nome, setNome] = useState(''); const [whats, setWhats] = useState(''); const [endereco, setEndereco] = useState('');
+  const [nome, setNome] = useState(''); const [whats, setWhats] = useState('');
+  const [cep, setCep] = useState(''); const [rua, setRua] = useState(''); const [numero, setNumero] = useState('');
+  const [complemento, setComplemento] = useState(''); const [bairro, setBairro] = useState(''); const [cidade, setCidade] = useState('');
+  const [referencia, setReferencia] = useState(''); const [extraResp, setExtraResp] = useState(''); const [buscandoCep, setBuscandoCep] = useState(false);
   const [tipo, setTipo] = useState(''); const [obs, setObs] = useState(''); const [isca, setIsca] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [pedido, setPedido] = useState<Pedido | null>(null);
@@ -35,6 +39,7 @@ export function Vitrine({ slug }: { slug: string }) {
     supabase.rpc('vitrine_loja', { p_slug: slug }).then(({ data: d, error }) => {
       if (error || !d) { setV(null); return; }
       const x = d as DadosVitrine;
+      if (x.loja.cidade) setCidade((c) => c || x.loja.cidade!);
       setV({
         loja: { ...x.loja, pix_desconto: Number(x.loja.pix_desconto), sinal_pct: Number(x.loja.sinal_pct), intervalo_min: Number(x.loja.intervalo_min) },
         brinquedos: x.brinquedos.map((b) => ({ ...b, preco: Number(b.preco), quantidade: Number(b.quantidade), ativo: true })),
@@ -94,7 +99,9 @@ export function Vitrine({ slug }: { slug: string }) {
   const faixas = L.faixas?.length ? L.faixas : [];
   const sel = expandir(escolha, v.combos);
   const linhas = linhasDe(escolha, v.brinquedos, v.combos, data, v.regras);
-  const T = totais(linhas, forma, L.pix_desconto);
+  const CF = lerCampos(L.campos);
+  const rot = (m: Modo) => (m === 'opcional' ? <span className="opc"> (opcional)</span> : null);
+  const T = totais(linhas, CF.pagamento === 'nao' ? 'combinar' : forma, L.pix_desconto);
   const nItens = linhas.reduce((s, l) => s + l.qtd, 0);
   const mudar = (k: string, q: number) => setEscolha((e) => ({ ...e, [k]: q }));
 
@@ -102,10 +109,27 @@ export function Vitrine({ slug }: { slug: string }) {
     e.preventDefault();
     if (nome.trim().length < 2) return avisar('Digite seu nome.', true);
     if (!telefoneValido(whats)) return avisar('Digite seu WhatsApp com DDD.', true);
-    if (endereco.trim().length < 5) return avisar('Digite o endereço da festa.', true);
+    const C = lerCampos(L.campos);
+    const precisa = (m: Modo, v: string) => m === 'obrigatorio' && !v.trim();
+    if (precisa(C.cep, cep) || (cep && cep.replace(/\D/g, '').length !== 8)) return avisar('Digite o CEP com 8 números.', true);
+    if (rua.trim().length < 3) return avisar('Digite a rua da festa.', true);
+    if (!numero.trim()) return avisar('Digite o número. Se não tiver, escreva "s/n".', true);
+    if (bairro.trim().length < 2) return avisar('Digite o bairro.', true);
+    if (cidade.trim().length < 2) return avisar('Digite a cidade.', true);
+    if (precisa(C.complemento, complemento)) return avisar('Preencha o complemento.', true);
+    if (precisa(C.referencia, referencia)) return avisar('Digite um ponto de referência.', true);
+    if (precisa(C.tipo_evento, tipo)) return avisar('Escolha o tipo de evento.', true);
+    if (C.extra !== 'nao' && precisa(C.extra, extraResp)) return avisar(`Responda: ${C.extra_titulo}`, true);
+    if (precisa(C.obs, obs)) return avisar('Preencha as observações.', true);
     if (!linhas.length) return avisar('Escolha pelo menos um brinquedo.', true);
-    const base: Pedido = { nome: nome.trim(), data, ini, fim, itens: linhas.map((l) => `${l.qtd}x ${l.nome}`).join(', '), endereco: endereco.trim(), total: T.total };
-    const extra = [tipo && `Evento: ${tipo}`, `Pagamento: ${({ pix: 'Pix', dinheiro: 'Dinheiro', cartao: 'Cartão', combinar: 'Combinar' } as Record<string, string>)[forma] ?? forma}`, obs.trim() && `Obs.: ${obs.trim()}`].filter(Boolean).join('\n');
+    const endereco = juntarEndereco({ rua, numero, complemento: C.complemento === 'nao' ? '' : complemento, bairro, cidade, cep: C.cep === 'nao' ? '' : cep });
+    const obsFinal = [
+      C.referencia !== 'nao' && referencia.trim() && `Ponto de referência: ${referencia.trim()}`,
+      C.extra !== 'nao' && C.extra_titulo && extraResp.trim() && `${C.extra_titulo} ${extraResp.trim()}`,
+      C.obs !== 'nao' && obs.trim(),
+    ].filter(Boolean).join('\n').slice(0, 500);
+    const base: Pedido = { nome: nome.trim(), data, ini, fim, itens: linhas.map((l) => `${l.qtd}x ${l.nome}`).join(', '), endereco, total: T.total };
+    const extra = [tipo && `Evento: ${tipo}`, C.pagamento !== 'nao' && `Pagamento: ${({ pix: 'Pix', dinheiro: 'Dinheiro', cartao: 'Cartão', combinar: 'Combinar' } as Record<string, string>)[forma] ?? forma}`, obsFinal && `Obs.: ${obsFinal}`].filter(Boolean).join('\n');
     const porWhats = () => { setPedido({ ...base, porWhats: true, extra }); setEtapa('ok'); window.scrollTo(0, 0); };
     // Locadora no limite do plano Grátis: o pedido segue pelo WhatsApp dela.
     if (L.pedido_whatsapp) return porWhats();
@@ -113,8 +137,8 @@ export function Vitrine({ slug }: { slug: string }) {
     const { data: res, error } = await supabase.rpc('vitrine_reservar', {
       p_slug: slug,
       dados: {
-        cliente_nome: nome.trim(), cliente_whatsapp: soDigitos(whats), endereco: endereco.trim(), tipo_evento: tipo, obs: obs.trim(),
-        data, hora_inicio: ini, hora_fim: fim, forma_pagamento: forma, site: isca,
+        cliente_nome: nome.trim(), cliente_whatsapp: soDigitos(whats), endereco, tipo_evento: tipo, obs: obsFinal,
+        data, hora_inicio: ini, hora_fim: fim, forma_pagamento: C.pagamento === 'nao' ? 'combinar' : forma, site: isca,
         itens: linhas.map((l) => ({ tipo: l.tipo, id: l.id, qtd: l.qtd })),
       },
     });
@@ -239,14 +263,37 @@ export function Vitrine({ slug }: { slug: string }) {
             </div>
             <div className="f"><label htmlFor="vt_n">Seu nome</label><input id="vt_n" className="in" maxLength={80} autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} /></div>
             <div className="f"><label htmlFor="vt_w">Seu WhatsApp</label><input id="vt_w" className="in" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="(11) 99999-9999" value={whats} onChange={(e) => setWhats(e.target.value)} /></div>
-            <div className="f"><label htmlFor="vt_e">Endereço da festa</label><input id="vt_e" className="in" maxLength={200} autoComplete="street-address" placeholder="Rua, número, bairro, cidade" value={endereco} onChange={(e) => setEndereco(e.target.value)} /></div>
-            <div className="f"><label htmlFor="vt_t">Tipo de evento</label><select id="vt_t" className="in" value={tipo} onChange={(e) => setTipo(e.target.value)}><option value="">—</option>{TIPOS_EVENTO.map((t) => <option key={t}>{t}</option>)}</select></div>
-            <div className="f"><label htmlFor="vt_p">Como prefere pagar?</label>
+            <fieldset className="vt-end">
+              <legend>Endereço da festa</legend>
+              {CF.cep !== 'nao' && <div className="f"><label htmlFor="vt_cep">CEP{rot(CF.cep)}</label>
+                <input id="vt_cep" className="in" inputMode="numeric" autoComplete="postal-code" placeholder="00000-000" value={cep} maxLength={9}
+                  onChange={async (e) => {
+                    const v = formatarCep(e.target.value); setCep(v);
+                    if (v.length === 9) {
+                      setBuscandoCep(true); const r = await buscarCep(v); setBuscandoCep(false);
+                      if (r) { if (r.rua) setRua(r.rua); if (r.bairro) setBairro(r.bairro); if (r.cidade) setCidade(r.cidade); document.getElementById('vt_num')?.focus(); }
+                    }
+                  }} />
+                <span className="hint">{buscandoCep ? 'Buscando endereço…' : 'A rua, o bairro e a cidade aparecem sozinhos.'}</span></div>}
+              <div className="f"><label htmlFor="vt_rua">Rua</label><input id="vt_rua" className="in" maxLength={100} autoComplete="address-line1" value={rua} onChange={(e) => setRua(e.target.value)} /></div>
+              <div className="vt-end-2">
+                <div className="f"><label htmlFor="vt_num">Número</label><input id="vt_num" className="in" maxLength={10} value={numero} onChange={(e) => setNumero(e.target.value)} /></div>
+                {CF.complemento !== 'nao' && <div className="f"><label htmlFor="vt_comp">Complemento{rot(CF.complemento)}</label><input id="vt_comp" className="in" maxLength={40} autoComplete="address-line2" placeholder="Casa 2, bloco B" value={complemento} onChange={(e) => setComplemento(e.target.value)} /></div>}
+              </div>
+              <div className="vt-end-2">
+                <div className="f"><label htmlFor="vt_bai">Bairro</label><input id="vt_bai" className="in" maxLength={60} value={bairro} onChange={(e) => setBairro(e.target.value)} /></div>
+                <div className="f"><label htmlFor="vt_cid">Cidade</label><input id="vt_cid" className="in" maxLength={60} autoComplete="address-level2" value={cidade} onChange={(e) => setCidade(e.target.value)} /></div>
+              </div>
+              {CF.referencia !== 'nao' && <div className="f"><label htmlFor="vt_ref">Ponto de referência{rot(CF.referencia)}</label><input id="vt_ref" className="in" maxLength={100} placeholder="Ex.: ao lado da padaria, portão azul" value={referencia} onChange={(e) => setReferencia(e.target.value)} /></div>}
+            </fieldset>
+            {CF.tipo_evento !== 'nao' && <div className="f"><label htmlFor="vt_t">Tipo de evento{rot(CF.tipo_evento)}</label><select id="vt_t" className="in" value={tipo} onChange={(e) => setTipo(e.target.value)}><option value="">—</option>{TIPOS_EVENTO.map((t) => <option key={t}>{t}</option>)}</select></div>}
+            {CF.extra !== 'nao' && CF.extra_titulo && <div className="f"><label htmlFor="vt_x">{CF.extra_titulo}{rot(CF.extra)}</label><input id="vt_x" className="in" maxLength={150} value={extraResp} onChange={(e) => setExtraResp(e.target.value)} /></div>}
+            {CF.pagamento !== 'nao' && <div className="f"><label htmlFor="vt_p">Como prefere pagar?</label>
               <select id="vt_p" className="in" value={forma} onChange={(e) => setForma(e.target.value as FormaPagamento)}>
                 <option value="pix">Pix{L.pix_desconto ? ` (${String(L.pix_desconto).replace('.', ',')}% de desconto)` : ''}</option>
                 <option value="dinheiro">Dinheiro</option><option value="cartao">Cartão</option><option value="combinar">Combinar com a locadora</option>
-              </select></div>
-            <div className="f"><label htmlFor="vt_o">Observações</label><textarea id="vt_o" className="in" maxLength={400} placeholder="Ex.: festa no salão do condomínio, tem tomada perto" value={obs} onChange={(e) => setObs(e.target.value)} /></div>
+              </select></div>}
+            {CF.obs !== 'nao' && <div className="f"><label htmlFor="vt_o">Observações{rot(CF.obs)}</label><textarea id="vt_o" className="in" maxLength={300} placeholder="Ex.: festa no salão do condomínio, tem tomada perto" value={obs} onChange={(e) => setObs(e.target.value)} /></div>}
             <div className="hp" aria-hidden="true"><label htmlFor="vt_site">Site</label><input id="vt_site" tabIndex={-1} autoComplete="off" value={isca} onChange={(e) => setIsca(e.target.value)} /></div>
             {T.desconto_pix > 0 && <><div className="tot muted"><span>Subtotal</span><span>{moeda(T.subtotal)}</span></div><div className="tot muted"><span>Desconto Pix</span><span>− {moeda(T.desconto_pix)}</span></div></>}
             <div className="tot big"><span>Total</span><span>{moeda(T.total)}</span></div>

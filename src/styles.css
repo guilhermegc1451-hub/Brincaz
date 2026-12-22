@@ -946,3 +946,19 @@ button,[role="button"],.btn,.chip,.bottom a,.nv,.tk-pe{-webkit-user-select:none;
 .eq-pessoa-acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;padding-left:54px}
 .eq-sw.alerta .hint{color:#a8400f;font-weight:700}
 .rv-equipe{margin-top:12px}
+
+/* ---------- Link: endereço completo ---------- */
+.vt-end{border:0;padding:0;margin:0 0 4px}
+.vt-end legend{font-weight:900;font-size:16px;margin-bottom:10px}
+.vt-end-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vt-end-2 .f{min-width:0}
+.opc{font-weight:600;color:var(--muted)}
+.campos-l{display:flex;flex-direction:column;gap:2px}
+.campo-l{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.campo-l:last-child{border-bottom:0}
+.campo-l b{font-weight:800}
+.campo-l .hint{display:block}
+.seg{display:inline-flex;background:var(--soft);border-radius:12px;padding:3px;flex:none}
+.seg button{height:34px;padding:0 11px;border-radius:9px;font-weight:800;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--navy);box-shadow:var(--sh)}
+@media(max-width:520px){.campo-l{flex-direction:column;align-items:stretch}.seg{display:flex}.seg button{flex:1}}

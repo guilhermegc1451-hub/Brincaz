@@ -16,10 +16,10 @@ await db.exec(`
   grant usage on schema public, auth to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
 `);
-for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql', '008_cadastro_unico.sql', '009_equipe.sql'])
+for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql', '008_cadastro_unico.sql', '009_equipe.sql', '010_campos_link.sql'])
   await db.exec(readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 // roda de novo: as migrations podem ser executadas mais de uma vez
-for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql', '008_cadastro_unico.sql', '009_equipe.sql'])
+for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql', '008_cadastro_unico.sql', '009_equipe.sql', '010_campos_link.sql'])
   await db.exec(readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 ok(true, 'Migrations rodam duas vezes sem erro');
 
@@ -241,6 +241,14 @@ ok(/CONFIRMACAO/.test(await tenta(B, `select excluir_conta('sim')`)), 'Excluir c
 await como(B, () => q(`select excluir_conta('EXCLUIR')`));
 ok((await q(`select count(*)::int n from lojas where id = $1`, [idB])).rows[0].n === 0 && (await q(`select count(*)::int n from auth.users where id = $1`, [B])).rows[0].n === 0, 'Excluir conta apaga a locadora e o login');
 ok((await q(`select count(*)::int n from lojas where id = $1`, [idA])).rows[0].n === 1, 'Excluir uma conta não mexe nas outras');
+
+// ---------- Campos do link ----------
+await como(A, () => q(`update lojas set campos = '{"cep":"obrigatorio","complemento":"nao","referencia":"obrigatorio","tipo_evento":"opcional","pagamento":"nao","obs":"opcional","extra":"opcional","extra_titulo":"Tem tomada perto?"}' where id = $1`, [idA]));
+ok((await q(`select vitrine_loja($1) v`, [slugA])).rows[0].v.loja.campos.extra_titulo === 'Tem tomada perto?', 'Locadora escolhe os campos e o link recebe');
+ok(!!(await tenta(A, `update lojas set campos = '{"cep":"talvez"}' where id = $1`, [idA])), 'Valor de campo inválido é recusado');
+ok(!!(await tenta(A, `update lojas set campos = '{"hack":"opcional"}' where id = $1`, [idA])), 'Campo desconhecido é recusado');
+ok(!!(await tenta(A, `update lojas set campos = '{"extra":"obrigatorio"}' where id = $1`, [idA])), 'Pergunta extra precisa de título');
+ok((await como(C, () => q(`update lojas set campos = '{}' where id = $1 returning id`, [idA]))).rows.length === 0, 'Outra locadora não muda os campos da A');
 
 // ---------- Equipe (só planos pagos) ----------
 ok(/EQUIPE_PLANO_PAGO/.test(await tenta(A, `insert into equipe (loja_id, nome) values ($1, 'Carlos')`, [idA])), 'Grátis não cadastra funcionário');

@@ -5,6 +5,7 @@ import { limparSlug, slugValido } from '../lib/formato';
 import { Botao, Campo, useAviso } from '../components/UI';
 import { Ic } from '../components/Icones';
 import { PersonalizarLink } from '../components/Aparencia';
+import { CamposLink } from '../components/CamposLink';
 
 export function MeuLink() {
   const { loja, recarregar } = useDados();
@@ -41,6 +42,7 @@ export function MeuLink() {
         <a className="btn ghost block mt" href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noopener noreferrer"><Ic n="share" />Compartilhar no WhatsApp</a>
       </div>
       <PersonalizarLink />
+      <CamposLink />
       <form className="card" onSubmit={salvar} noValidate>
         <h4>Endereço e boas-vindas</h4>
         <Campo rotulo="Final do link" value={slug} onChange={(e) => setSlug(limparSlug(e.target.value))} maxLength={40} ajuda={`${location.host}/l/${slug || '...'} · só letras minúsculas, números e traço.`} />
