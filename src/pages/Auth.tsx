@@ -11,7 +11,7 @@ export type ModoAuth = 'entrar' | 'criar' | 'esqueci' | 'nova-senha';
 type Modo = ModoAuth | 'confira-email';
 const ROTA: Record<ModoAuth, string> = { entrar: '/entrar', criar: '/criar-conta', esqueci: '/recuperar', 'nova-senha': location.pathname };
 
-export function Auth({ modo: modoInicial, aoTrocarSenha }: { modo: ModoAuth; aoTrocarSenha?: () => void }) {
+export function Auth({ modo: modoInicial, aoTrocarSenha, aviso }: { modo: ModoAuth; aoTrocarSenha?: () => void; aviso?: string }) {
   const [modo, setModo] = useState<Modo>(modoInicial);
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
@@ -28,7 +28,7 @@ export function Auth({ modo: modoInicial, aoTrocarSenha }: { modo: ModoAuth; aoT
     if (t) { setErroRobo(false); setErroGeral((e) => (/robô|verificação/i.test(e) ? '' : e)); }
   };
   const [erros, setErros] = useState<Record<string, string>>({});
-  const [erroGeral, setErroGeral] = useState('');
+  const [erroGeral, setErroGeral] = useState(aviso ?? '');
   const [okMsg, setOkMsg] = useState('');
   const comRobo = !!TURNSTILE_SITEKEY && modo !== 'nova-senha';
   const aguardandoRobo = comRobo && !captcha && !erroRobo;

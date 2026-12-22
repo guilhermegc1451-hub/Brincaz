@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
-import type { Session } from '@supabase/supabase-js';
+import type { EmailOtpType, Session } from '@supabase/supabase-js';
 import { configurado, linkVitrine, supabase } from './lib/supabase';
 import { abrirAjuda, abrirSugestao, irPara, lerTela, slugVitrine, useRota } from './lib/rota';
 import { DadosProvider, useDados } from './lib/dados';
@@ -47,12 +47,28 @@ export function App() {
   const [splashSaindo, setSplashSaindo] = useState(false);
   const [splashFora, setSplashFora] = useState(false);
   const [recuperacao, setRecuperacao] = useState(false);
+  const [avisoLink, setAvisoLink] = useState('');
   const slug = slugVitrine(caminho);
 
   useEffect(() => {
     const inicio = Date.now();
-    supabase.auth.getSession().then(({ data }) => {
+    // Links dos e-mails (confirmar cadastro / trocar senha) chegam com token_hash:
+    // funcionam mesmo abertos em outro navegador ou no app do Gmail.
+    const params = new URLSearchParams(location.search);
+    const tokenHash = params.get('token_hash');
+    const tipo = params.get('type');
+    const tinhaCodigo = params.has('code');
+    const tiposOk = ['recovery', 'email', 'signup', 'email_change', 'invite', 'magiclink'];
+    const verificar: Promise<void> = tokenHash && tipo && tiposOk.includes(tipo)
+      ? supabase.auth.verifyOtp({ token_hash: tokenHash, type: tipo as EmailOtpType }).then(({ error }) => {
+          history.replaceState(null, '', tipo === 'recovery' ? '/entrar' : '/');
+          if (error) setAvisoLink('Esse link expirou ou já foi usado. Peça um novo.');
+          else if (tipo === 'recovery') setRecuperacao(true);
+        })
+      : Promise.resolve();
+    verificar.then(() => supabase.auth.getSession()).then(({ data }) => {
       setSessao(data.session);
+      if (tinhaCodigo && !data.session) setAvisoLink('Esse link expirou ou foi aberto em outro navegador. Peça um novo.');
       const resto = Math.max(0, 600 - (Date.now() - inicio));
       setTimeout(() => { setPronto(true); setSplashSaindo(true); setTimeout(() => setSplashFora(true), 400); }, resto);
     });
@@ -85,7 +101,7 @@ export function App() {
     const modoAuth = AUTH[caminho];
     if (recuperacao) conteudo = <Auth modo="nova-senha" aoTrocarSenha={() => { setRecuperacao(false); irPara('/hoje', true); }} />;
     else if (!sessao) {
-      if (modoAuth) conteudo = <Auth modo={modoAuth} />;
+      if (modoAuth) conteudo = <Auth modo={modoAuth} aviso={avisoLink || undefined} />;
       else if (lerTela(caminho)) { conteudo = <Auth modo="entrar" />; }
       else conteudo = <Site logado={false} />;
     } else if (caminho === '/' || modoAuth) {
