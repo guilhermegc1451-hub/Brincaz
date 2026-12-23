@@ -82,7 +82,7 @@ function Demo() {
 /* ---------- Conteúdo ---------- */
 const MOMENTOS: { titulo: string; itens: [NomeIcone, string, string][] }[] = [
   { titulo: 'Antes da festa', itens: [
-    ['link', 'Link de reservas', 'O cliente escolhe a data e só vê o que está livre. O pedido chega pronto.'],
+    ['link', 'Link de reservas', 'O cliente escolhe a data e vê na hora o que está livre. O pedido chega pronto.'],
     ['combo', 'Combos', 'Pacotes como “pula-pula + piscina” com preço próprio.'],
     ['tag', 'Preço de fim de semana', 'Ajuste automático em sábados, domingos e datas de alta procura.'],
     ['truck', 'Taxa de entrega', 'O cliente escolhe a região e o valor entra no total. Pode ser grátis a partir de um valor.'],
