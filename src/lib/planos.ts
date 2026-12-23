@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 
-export const PRECO = { mensal: 29.9, vitalicio: 297 } as const;
-/** R$ 29,90 / R$ 297 (sem centavos quando é valor redondo). */
+export const PRECO = { mensal: 59.9, vitalicio: 497 } as const;
+/** R$ 59,90 / R$ 497 (sem centavos quando é valor redondo). */
 export const precoTexto = (v: number) => (Number.isInteger(v) ? `R$ ${v}` : `R$ ${v.toFixed(2).replace('.', ',')}`);
 
 export const LIMITE = { brinquedos: 4, reservas: 10 } as const;
@@ -11,8 +11,8 @@ export const LIMITE = { brinquedos: 4, reservas: 10 } as const;
 // O plano só é liberado pelo webhook da Stripe no servidor, nunca por este link.
 const env = import.meta.env as Record<string, string | undefined>;
 export const STRIPE = {
-  mensal: env.VITE_STRIPE_LINK_MENSAL || 'https://buy.stripe.com/5kQ8wP6kseO0fL4fY33VC03',
-  vitalicio: env.VITE_STRIPE_LINK_VITALICIO || 'https://buy.stripe.com/28E7sL6ksfS4aqK9zF3VC04',
+  mensal: env.VITE_STRIPE_LINK_MENSAL || 'https://buy.stripe.com/bJeaEXbEM8pC9mG9zF3VC05',
+  vitalicio: env.VITE_STRIPE_LINK_VITALICIO || 'https://buy.stripe.com/fZu14n9wEbBOgP8cLR3VC06',
   portal: env.VITE_STRIPE_PORTAL || 'https://billing.stripe.com/p/login/bJe3cv5go9tGbuOcLR3VC00',
 };
 

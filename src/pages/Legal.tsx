@@ -52,8 +52,8 @@ export function Termos() {
       <h2>Planos e pagamento</h2>
       <ul>
         <li><b>Grátis:</b> para sempre, com até 4 brinquedos e até 10 reservas criadas por mês. Ao chegar no limite de reservas, o link continua no ar e os novos pedidos seguem pelo WhatsApp da locadora.</li>
-        <li><b>Mensal:</b> R$ 29,90 por mês, sem limite, renovado automaticamente até você cancelar.</li>
-        <li><b>Vitalício:</b> R$ 297 pagos uma vez só, sem limite e sem mensalidade, enquanto o BRINCAZ estiver em funcionamento.</li>
+        <li><b>Mensal:</b> R$ 59,90 por mês, sem limite, renovado automaticamente até você cancelar.</li>
+        <li><b>Vitalício:</b> R$ 497 pagos uma vez só, sem limite e sem mensalidade, enquanto o BRINCAZ estiver em funcionamento.</li>
         <li>Os pagamentos são processados pela Stripe. O BRINCAZ não vê nem guarda os dados do seu cartão.</li>
         <li>Cancelamento e devolução seguem a <Link className="link" href="/reembolso">Política de reembolso</Link>, incluindo o direito de arrependimento de 7 dias.</li>
         <li>Se a assinatura acabar, a conta volta para o Grátis e nenhum dado é apagado.</li>

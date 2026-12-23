@@ -297,3 +297,9 @@ insert into privado.stripe_produtos (payment_link, plano, valor_centavos, moeda)
   ('plink_1UouyWI8U0H9b25Bm6LzuUcJ', 'mensal', 2990, 'brl'),
   ('plink_1UouyYI8U0H9b25BY7VSqXuJ', 'vitalicio', 29700, 'brl')
 on conflict (payment_link) do update set plano = excluded.plano, valor_centavos = excluded.valor_centavos, moeda = excluded.moeda;
+
+-- Novos preços (23/12/2026): Mensal R$ 59,90 e Vitalício R$ 497. Os links antigos continuam reconhecidos.
+insert into privado.stripe_produtos (payment_link, plano, valor_centavos, moeda) values
+  ('plink_1UpoRpI8U0H9b25BPF8jW25e', 'mensal', 5990, 'brl'),
+  ('plink_1UpoRrI8U0H9b25B1kKJLgVb', 'vitalicio', 49700, 'brl')
+on conflict (payment_link) do update set plano = excluded.plano, valor_centavos = excluded.valor_centavos, moeda = excluded.moeda;

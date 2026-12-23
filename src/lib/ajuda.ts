@@ -43,7 +43,7 @@ export const PERGUNTAS: Pergunta[] = [
   { p: 'O pedido do link já é reserva confirmada?', r: 'Chega como pré-reserva e já segura o brinquedo. Você confere, combina o sinal e confirma com um toque.', publica: true },
   { p: 'Consigo usar no computador e no celular ao mesmo tempo?', r: 'Sim. Entre com o mesmo e-mail e senha. As reservas são as mesmas nos dois.', publica: true },
   { p: 'Meus dados ficam seguros?', r: 'Cada locadora só enxerga os próprios dados, e essa separação é feita no banco de dados. Os preços e a agenda do link são conferidos no servidor.', publica: true },
-  { p: 'Quanto custa?', r: 'O Grátis é para sempre, com até 4 brinquedos e 10 reservas por mês. O Mensal custa R$ 29,90 por mês e o Vitalício R$ 297 pagos uma vez só, os dois sem limite.', publica: true },
+  { p: 'Quanto custa?', r: 'O Grátis é para sempre, com até 4 brinquedos e 10 reservas por mês. O Mensal custa R$ 59,90 por mês e o Vitalício R$ 497 pagos uma vez só, os dois sem limite.', publica: true },
   { p: 'O que acontece quando chego no limite do Grátis?', r: 'Nada é apagado. Seu link continua mostrando os brinquedos, e os novos pedidos chegam direto pelo seu WhatsApp até o mês virar ou você assinar.', publica: true },
   { p: 'Posso cancelar quando quiser?', r: 'Sim. O Mensal é cancelado em Mais › Planos › Gerenciar ou cancelar assinatura, e você usa até o fim do mês pago. Em até 7 dias depois de pagar, você pode pedir 100% do valor de volta.', publica: true },
   { p: 'Dá para deixar o link com a cara da minha locadora?', r: 'Sim. Em Mais › Meu link de reservas › Aparência do link você coloca sua logo, escolhe as cores, o formato e o texto dos botões e seu Instagram. A logo também aparece quando o link é compartilhado no WhatsApp.', publica: true },
