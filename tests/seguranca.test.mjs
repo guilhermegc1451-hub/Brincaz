@@ -16,10 +16,10 @@ await db.exec(`
   grant usage on schema public, auth to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
 `);
-for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql', '008_cadastro_unico.sql', '009_equipe.sql', '010_campos_link.sql'])
+for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql', '008_cadastro_unico.sql', '009_equipe.sql', '010_campos_link.sql', '011_cliente_financeiro.sql'])
   await db.exec(readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 // roda de novo: as migrations podem ser executadas mais de uma vez
-for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql', '008_cadastro_unico.sql', '009_equipe.sql', '010_campos_link.sql'])
+for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql', '008_cadastro_unico.sql', '009_equipe.sql', '010_campos_link.sql', '011_cliente_financeiro.sql'])
   await db.exec(readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 ok(true, 'Migrations rodam duas vezes sem erro');
 
@@ -271,6 +271,57 @@ ok((await como(C, () => q('select * from equipe_folgas'))).rows.length === 0, 'O
 ok(!!(await tenta(null, 'select * from equipe')), 'Visitante sem login não lê a equipe');
 await q(`update lojas set plano = 'gratis' where id in ($1, $2)`, [idA, idC]);
 ok(/EQUIPE_PLANO_PAGO/.test(await tenta(A, `insert into reserva_equipe (reserva_id, equipe_id, loja_id) values ($1, $2, $3)`, [r4, carlos, idA])), 'Grátis não escala equipe');
+
+// ---------- 011: entrega, contrato assinado, gastos, Essencial ----------
+const PNG = 'data:image/png;base64,' + 'A'.repeat(400);
+const quinta = dia(20);
+await como(A, () => q(`update lojas set taxas_entrega = '[{"nome":"Centro","valor":0},{"nome":"Zona rural","valor":80}]', contrato = 'Cuidar bem.' where id = $1`, [idA]));
+ok(!!(await tenta(A, `update lojas set taxas_entrega = '[{"nome":"X","valor":-5}]' where id = $1`, [idA])), 'Taxa de entrega negativa é recusada');
+ok(!!(await tenta(A, `update lojas set taxas_entrega = '[{"nome":"X","valor":1},{"nome":"x","valor":2}]' where id = $1`, [idA])), 'Região repetida é recusada');
+ok(!!(await tenta(A, `update lojas set nivel = 'completo' where id = $1`, [idA])), 'Usuário não muda o nível do próprio plano');
+await q(`update lojas set plano = 'vitalicio' where id = $1`, [idA]);
+const ped = { cliente_nome: 'Lia', cliente_whatsapp: '11955554444', endereco: 'Rua Z, 10', data: quinta, hora_inicio: '08:00', hora_fim: '09:00', forma_pagamento: 'dinheiro', itens: [{ tipo: 'brinquedo', id: pula, qtd: 1 }] };
+ok(/REGIAO_INVALIDA/.test(await tenta(null, 'select vitrine_reservar($1, $2::jsonb)', [slugA, JSON.stringify({ ...ped, regiao: 'Outra', taxa_entrega: 0 })])), 'Link não aceita região que não existe');
+await como(null, () => q('select vitrine_reservar($1, $2::jsonb)', [slugA, JSON.stringify({ ...ped, regiao: 'Zona rural', taxa_entrega: 0 })]));
+const rl = (await como(A, () => q(`select * from reservas where cliente_nome = 'Lia'`))).rows[0];
+ok(Number(rl.taxa_entrega) === 80 && Number(rl.total) === Number(rl.subtotal) + 80, 'Taxa de entrega vem do cadastro, não do navegador');
+ok((await como(null, () => q(`select reserva_publica('00000000-0000-4000-8000-000000000000') j`))).rows[0].j === null, 'Código errado não abre reserva nenhuma');
+let pub = (await como(null, () => q('select reserva_publica($1) j', [rl.token]))).rows[0].j;
+ok(pub.reserva.cliente_nome === 'Lia' && pub.assinado === null && !JSON.stringify(pub).includes(rl.id) && !JSON.stringify(pub).includes('55554444'), 'Cliente vê só a reserva dele, sem ids internos nem telefone');
+ok(!!(await tenta(null, 'select * from contratos')) && !!(await tenta(null, 'select token from reservas')), 'Visitante não lista contratos nem códigos');
+ok(/ASSINATURA_INVALIDA/.test(await tenta(null, 'select reserva_assinar($1, $2, $3, $4)', [rl.token, 'Lia', '', 'data:image/svg+xml;base64,' + 'A'.repeat(400)])), 'Assinatura só aceita imagem PNG');
+await como(null, () => q('select reserva_assinar($1, $2, $3, $4)', [rl.token, 'Lia Souza', '123', PNG]));
+pub = (await como(null, () => q('select reserva_publica($1) j', [rl.token]))).rows[0].j;
+ok(pub.assinado?.nome === 'Lia Souza' && pub.assinado.texto === 'Cuidar bem.', 'Cliente assina e o texto do contrato fica guardado');
+ok(/JA_ASSINADO/.test(await tenta(null, 'select reserva_assinar($1, $2, $3, $4)', [rl.token, 'Outro', '', PNG])), 'Contrato assinado não é trocado');
+ok((await como(B, () => q('select * from contratos'))).rows.length === 0 && (await como(A, () => q('select * from contratos'))).rows.length === 1, 'Só a locadora dona vê o contrato');
+ok(!!(await tenta(A, `update contratos set nome = 'x'`)) && !!(await tenta(A, 'delete from contratos')), 'Nem a locadora altera um contrato assinado');
+await como(A, () => q('select salvar_reserva($1::jsonb)', [JSON.stringify({ ...ped, id: rl.id, status: 'confirmada', taxa_entrega: 50 })]));
+pub = (await como(null, () => q('select reserva_publica($1) j', [rl.token]))).rows[0].j;
+ok(pub.assinado === null && pub.mudou === true && Number(pub.reserva.taxa_entrega) === 50, 'Se a reserva muda, a página pede assinatura nova');
+ok(/TAXA_INVALIDA/.test(await tenta(A, 'select salvar_reserva($1::jsonb)', [JSON.stringify({ ...ped, id: rl.id, taxa_entrega: -1 })])), 'Taxa negativa no painel é recusada');
+await como(A, () => q(`insert into gastos (loja_id, data, descricao, categoria, valor) values ($1, $2, 'Gasolina', 'combustivel', 90)`, [idA, quinta]));
+ok((await como(B, () => q('select * from gastos'))).rows.length === 0, 'Outra locadora não vê os gastos');
+ok(!!(await tenta(B, `insert into gastos (loja_id, data, descricao, valor) values ($1, $2, 'x', 1)`, [idA, quinta])), 'Outra locadora não lança gasto na A');
+await q(`update lojas set plano = 'mensal', nivel = 'essencial', plano_ate = now() + interval '9 days' where id = $1`, [idA]);
+ok(/GASTOS_PLANO_COMPLETO/.test(await tenta(A, `insert into gastos (loja_id, data, descricao, valor) values ($1, $2, 'x', 1)`, [idA, quinta])), 'Essencial não lança gastos');
+ok(/EQUIPE_PLANO_PAGO/.test(await tenta(A, `insert into equipe (loja_id, nome) values ($1, 'Novo')`, [idA])), 'Essencial não cadastra equipe');
+let ate = ''; for (let i = 0; i < 14 && !ate; i++) ate = await tenta(A, `insert into brinquedos (loja_id, nome, preco) values ($1, 'B' || ${i}, 10)`, [idA]);
+ok(/LIMITE_ESSENCIAL/.test(ate) && (await q('select count(*)::int n from brinquedos where loja_id = $1', [idA])).rows[0].n === 12, 'Essencial vai até 12 brinquedos');
+await q(`insert into privado.stripe_produtos (payment_link, plano, valor_centavos, nivel) values ('plink_ess', 'mensal', 2990, 'essencial') on conflict do nothing`);
+await q(`update lojas set plano = 'gratis', nivel = 'completo', plano_ate = null where id = $1`, [idA]);
+await q(`select stripe_processar('evt_ess', 'checkout.session.completed', $1::jsonb)`, [JSON.stringify({ payment_status: 'paid', client_reference_id: idA, payment_link: 'plink_ess', mode: 'subscription', currency: 'brl', amount_total: 2990, subscription: 'sub_ess' })]);
+let lp = (await q('select plano, nivel from lojas where id = $1', [idA])).rows[0];
+ok(lp.plano === 'mensal' && lp.nivel === 'essencial', 'Pagar o Essencial libera o Essencial');
+await q(`select stripe_processar('evt_comp', 'checkout.session.completed', $1::jsonb)`, [JSON.stringify({ payment_status: 'paid', client_reference_id: idA, payment_link: 'plink_1UpoRpI8U0H9b25BPF8jW25e', mode: 'subscription', currency: 'brl', amount_total: 5990, subscription: 'sub_comp' })]);
+await q(`update privado.stripe_produtos set price_id = 'price_ess' where payment_link = 'plink_ess'`);
+await q(`select stripe_processar('evt_troca', 'customer.subscription.updated', '{"id":"sub_comp","status":"active","items":{"data":[{"price":{"id":"price_ess"}}]}}')`);
+ok((await q('select nivel from lojas where id = $1', [idA])).rows[0].nivel === 'essencial', 'Trocar de plano no portal da Stripe muda o nível');
+await q(`update lojas set nivel = 'completo' where id = $1`, [idA]);
+await q(`select stripe_processar('evt_canc', 'customer.subscription.deleted', '{"id":"sub_ess"}')`);
+lp = (await q('select plano, nivel from lojas where id = $1', [idA])).rows[0];
+ok(lp.plano === 'mensal' && lp.nivel === 'completo', 'Trocar para o Completo e cancelar o Essencial mantém o Completo');
+await q(`update lojas set plano = 'gratis', plano_ate = null, stripe_subscription_id = null where id = $1`, [idA]);
 
 // ---------- Um cadastro por e-mail e WhatsApp ----------
 const D = '44444444-4444-4444-4444-444444444444', E = '55555555-5555-5555-5555-555555555555';

@@ -4,7 +4,7 @@ import { useDados } from '../lib/dados';
 import { irPara, param } from '../lib/rota';
 import { supabase, mensagemErro, type FormaPagamento, type StatusReserva } from '../lib/supabase';
 import { hm, hojeISO, lerNumero, moeda, r2, soDigitos, telefoneValido, toMin } from '../lib/formato';
-import { expandir, linhasDe, livres, ocupacaoDe, totais, usoNoHorario, type Escolha } from '../lib/regras';
+import { expandir, linhasDe, livres, ocupacaoDe, taxaDaRegiao, totais, usoNoHorario, type Escolha } from '../lib/regras';
 import { Botao, Contador, Interruptor, STATUS, useAviso, Vazio } from '../components/UI';
 import { FotoBrinquedo, Ilustracao } from '../components/Ilustracao';
 import { Ic } from '../components/Icones';
@@ -34,6 +34,8 @@ export function ReservaEditor({ id }: { id?: string }) {
   const [sinalPago, setSinalPago] = useState(original?.sinal_pago ?? false);
   const [pagoTotal, setPagoTotal] = useState(original?.pago_total ?? false);
   const [status, setStatus] = useState<StatusReserva>(original?.status ?? 'confirmada');
+  const [regiao, setRegiao] = useState(original?.regiao ?? '');
+  const [taxaManual, setTaxaManual] = useState<string | null>(original ? String(original.taxa_entrega || '').replace('.', ',') : null);
   const [obs, setObs] = useState(original?.obs ?? '');
   const [salvando, setSalvando] = useState(false);
 
@@ -59,7 +61,11 @@ export function ReservaEditor({ id }: { id?: string }) {
   const sel = expandir(escolha, combos);
   const linhas = linhasDe(escolha, brinquedos, combos, data, regras, precoFixo);
   const descNum = lerNumero(desconto);
-  const T = totais(linhas, forma, loja.pix_desconto, Number.isNaN(descNum) ? 0 : descNum);
+  const semTaxa = totais(linhas, forma, loja.pix_desconto);
+  const taxaAuto = taxaDaRegiao(loja.taxas_entrega, regiao, r2(semTaxa.subtotal - semTaxa.desconto_pix), loja.frete_gratis_acima);
+  const taxaTxt = taxaManual ?? (taxaAuto ? String(taxaAuto).replace('.', ',') : '');
+  const taxaNum = taxaTxt ? lerNumero(taxaTxt) : 0;
+  const T = totais(linhas, forma, loja.pix_desconto, Number.isNaN(descNum) ? 0 : descNum, Number.isNaN(taxaNum) ? 0 : taxaNum);
   const sinalSugerido = r2(T.total * loja.sinal_pct / 100);
   const sinalValor = sinalManual ? sinal : (sinalSugerido ? String(sinalSugerido).replace('.', ',') : '');
   const mudar = (k: string, q: number) => setEscolha((e) => ({ ...e, [k]: q }));
@@ -76,11 +82,13 @@ export function ReservaEditor({ id }: { id?: string }) {
     if (whats && !telefoneValido(whats)) return avisar('Confira o WhatsApp: precisa ter DDD e número.', true);
     if (!horarioOk) return avisar('Confira data e horário: o fim precisa ser depois do início.', true);
     if (!linhas.length) return avisar('Escolha pelo menos um brinquedo.', true);
+    if (Number.isNaN(taxaNum) || taxaNum < 0 || taxaNum > 10000) return avisar('Confira a taxa de entrega.', true);
     const sinalNum = lerNumero(sinalValor || '0');
     setSalvando(true);
     const dados = {
       id: id ?? null, cliente_nome: nome.trim(), cliente_whatsapp: soDigitos(whats), endereco: endereco.trim(), tipo_evento: tipo,
       data, hora_inicio: ini, hora_fim: fim, forma_pagamento: forma, status, obs: obs.trim(),
+      regiao, taxa_entrega: taxaNum,
       desconto: Number.isNaN(descNum) ? 0 : descNum, sinal: Number.isNaN(sinalNum) ? null : sinalNum, sinal_pago: sinalPago || pagoTotal, pago_total: pagoTotal,
       itens: linhas.map((l) => ({ tipo: l.tipo, id: l.id, qtd: l.qtd })),
     };
@@ -158,6 +166,13 @@ export function ReservaEditor({ id }: { id?: string }) {
             </select></div>
           <div className="f"><label htmlFor="rf_desc">Desconto (R$)</label><input id="rf_desc" className="in" inputMode="decimal" value={desconto} onChange={(e) => setDesconto(e.target.value)} placeholder="0,00" /></div>
         </div>
+        <div className="row2">
+          {loja.taxas_entrega.length > 0 && <div className="f"><label htmlFor="rf_reg">Região da entrega</label>
+            <select id="rf_reg" className="in" value={regiao} onChange={(e) => { setRegiao(e.target.value); setTaxaManual(null); }}>
+              <option value="">—</option>{[...new Set([...loja.taxas_entrega.map((t) => t.nome), ...(regiao ? [regiao] : [])])].map((n) => <option key={n}>{n}</option>)}
+            </select></div>}
+          <div className="f"><label htmlFor="rf_taxa">Taxa de entrega (R$)</label><input id="rf_taxa" className="in" inputMode="decimal" value={taxaTxt} onChange={(e) => setTaxaManual(e.target.value)} placeholder="0,00" /></div>
+        </div>
         <div className="f"><label htmlFor="rf_sinal">Sinal (R$)</label>
           <input id="rf_sinal" className="in" inputMode="decimal" value={sinalValor} onChange={(e) => { setSinalManual(true); setSinal(e.target.value); }} placeholder="0,00" />
           <span className="hint">{loja.sinal_pct ? `Padrão: ${loja.sinal_pct}% do total. Você pode mudar.` : 'Você pode definir um sinal padrão nos Ajustes.'}</span></div>
@@ -167,6 +182,7 @@ export function ReservaEditor({ id }: { id?: string }) {
           <div className="tot"><span>Subtotal</span><span>{moeda(T.subtotal)}</span></div>
           {T.desconto_pix > 0 && <div className="tot muted"><span>Desconto Pix ({loja.pix_desconto}%)</span><span>− {moeda(T.desconto_pix)}</span></div>}
           {T.desconto > 0 && <div className="tot muted"><span>Desconto</span><span>− {moeda(T.desconto)}</span></div>}
+          {T.taxa > 0 && <div className="tot muted"><span>Entrega</span><span>{moeda(T.taxa)}</span></div>}
           <div className="tot big"><span>Total</span><span>{moeda(T.total)}</span></div>
           <p className="hint">O valor final é conferido e calculado pelo servidor ao salvar.</p>
         </div>

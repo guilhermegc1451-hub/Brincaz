@@ -3,6 +3,7 @@ import { Link } from '../App';
 import { useDados } from '../lib/dados';
 import { supabase } from '../lib/supabase';
 import { abrirAjuda, abrirSugestao } from '../lib/rota';
+import { nomePlano } from '../lib/planos';
 import { Ic, type NomeIcone } from '../components/Icones';
 
 type Item = { ic: NomeIcone; t: string; s?: string; href?: string; acao?: () => void; cor?: 'tang' | 'navy' };
@@ -34,6 +35,7 @@ export function Mais() {
     <>
       <Grupo titulo="Sua locadora" itens={[
         { ic: 'link', t: 'Meu link de reservas', s: 'Copiar e mandar para os clientes', href: '/link', cor: 'tang' },
+        { ic: 'money', t: 'Dinheiro', s: 'Recebido, a receber e gastos', href: '/dinheiro', cor: 'tang' },
         { ic: 'users', t: 'Clientes', s: `${clientes.length} ${clientes.length === 1 ? 'cadastrado' : 'cadastrados'}`, href: '/clientes' },
         { ic: 'truck', t: 'Equipe', s: 'Quem vai em cada festa e folgas', href: '/equipe' },
         { ic: 'msg', t: 'Mensagens prontas', s: 'Textos para o WhatsApp', href: '/mensagens' },
@@ -41,8 +43,9 @@ export function Mais() {
         { ic: 'tag', t: 'Preços especiais', s: 'Fim de semana e datas', href: '/precos' },
       ]} />
       <Grupo titulo="Conta" itens={[
-        { ic: 'star', t: 'Planos', s: loja?.plano === 'gratis' ? 'Plano Grátis' : 'Seu plano e assinatura', href: '/planos', cor: 'tang' },
-        { ic: 'cog', t: 'Ajustes', s: 'Pix, sinal, horários, contrato e senha', href: '/ajustes' },
+        { ic: 'star', t: 'Planos', s: loja ? `Plano ${nomePlano(loja)}` : '', href: '/planos', cor: 'tang' },
+        { ic: 'cog', t: 'Ajustes', s: 'Pix, sinal, entrega, horários e contrato', href: '/ajustes' },
+        { ic: 'baixar', t: 'Instalar no celular', s: 'O BRINCAZ com ícone na tela inicial', href: '/instalar' },
       ]} />
       <Grupo titulo="Ajuda" itens={[
         { ic: 'ajuda', t: 'Central de ajuda', s: 'Onde fica cada coisa e dúvidas', acao: abrirAjuda },

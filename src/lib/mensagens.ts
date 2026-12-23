@@ -1,9 +1,9 @@
 import type { Loja, Reserva } from './supabase';
-import { linkVitrine } from './supabase';
+import { linkReserva, linkVitrine } from './supabase';
 import { fDataL, hm, moeda, primeiroNome } from './formato';
 import { restante, resumoItens } from './regras';
 
-export const VARIAVEIS = ['cliente', 'data', 'horario', 'itens', 'endereco', 'total', 'sinal', 'restante', 'pix', 'locadora', 'link'];
+export const VARIAVEIS = ['cliente', 'data', 'horario', 'itens', 'endereco', 'total', 'sinal', 'restante', 'pix', 'locadora', 'link', 'reserva'];
 
 export const MENSAGENS_PADRAO = [
   { titulo: 'Confirmação da reserva', ordem: 1, texto: 'Oi, {cliente}! Sua reserva na {locadora} está confirmada 🎉\n\n📅 {data}\n⏰ {horario}\n🎈 {itens}\n📍 {endereco}\n\nTotal: {total}\nSinal: {sinal}\nRestante: {restante}\n\nQualquer dúvida é só chamar!' },
@@ -28,6 +28,7 @@ export function preencher(texto: string, r: Reserva | null, loja: Loja) {
     restante: r ? moeda(restante(r)) : '',
     pix: loja.pix_chave || '(cadastre sua chave Pix nos Ajustes)',
     link: linkVitrine(loja.slug),
+    reserva: r ? linkReserva(r.token) : '',
   };
   return texto.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? vars[k] : m));
 }

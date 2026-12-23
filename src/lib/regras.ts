@@ -1,6 +1,6 @@
 // Regras do negócio usadas só para PRÉVIA na tela.
 // O valor oficial e a checagem da agenda são feitos no servidor (Supabase).
-import type { Brinquedo, Combo, FormaPagamento, Ocupa, Regra, Reserva, StatusReserva } from './supabase';
+import type { Brinquedo, Combo, FormaPagamento, Ocupa, Regra, Reserva, StatusReserva, Taxa } from './supabase';
 import { dt, r2, toMin } from './formato';
 
 export const ATIVAS: StatusReserva[] = ['pre_reserva', 'confirmada'];
@@ -65,11 +65,18 @@ export function expandir(escolha: Escolha, combos: Combo[]) {
   return m;
 }
 
-export function totais(linhas: LinhaPrevia[], forma: FormaPagamento, pixPct: number, descManual = 0) {
+/** Taxa de entrega da região escolhida (o servidor calcula de novo ao receber o pedido). */
+export function taxaDaRegiao(taxas: Taxa[], regiao: string, valorItens: number, gratisAcima: number | null) {
+  const t = taxas.find((x) => x.nome === regiao);
+  if (!t) return 0;
+  return gratisAcima != null && valorItens >= gratisAcima ? 0 : t.valor;
+}
+
+export function totais(linhas: LinhaPrevia[], forma: FormaPagamento, pixPct: number, descManual = 0, taxa = 0) {
   const subtotal = r2(linhas.reduce((s, l) => s + l.preco * l.qtd, 0));
   const desconto_pix = forma === 'pix' ? r2(subtotal * (Number(pixPct) || 0) / 100) : 0;
   const desconto = r2(Math.min(Math.max(descManual, 0), subtotal - desconto_pix));
-  return { subtotal, desconto_pix, desconto, total: r2(Math.max(0, subtotal - desconto_pix - desconto)) };
+  return { subtotal, desconto_pix, desconto, taxa, total: r2(Math.max(0, subtotal - desconto_pix - desconto) + taxa) };
 }
 
 export const restante = (r: Pick<Reserva, 'pago_total' | 'total' | 'sinal_pago' | 'sinal'>) =>

@@ -10,6 +10,7 @@ const EVENTOS = new Set([
   'checkout.session.completed',
   'checkout.session.async_payment_succeeded',
   'invoice.paid',
+  'customer.subscription.updated',
   'customer.subscription.deleted',
   'charge.refunded',
 ]);

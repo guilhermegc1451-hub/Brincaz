@@ -3,8 +3,9 @@ import type { Escala, Folga, Pessoa, Reserva } from './supabase';
 import { ATIVAS } from './regras';
 import { fDataL, formatarTelefone, hm, linkMapa, maiuscula, primeiroNome, toMin } from './formato';
 
-export const planoPago = (plano: string | undefined, ate: string | null | undefined) =>
-  plano === 'vitalicio' || plano === 'ativo' || (plano === 'mensal' && (!ate || new Date(ate) > new Date()));
+/** Planos com tudo liberado: Completo (mensal), Vitalício e conta liberada pela equipe. O Essencial não inclui equipe nem gastos. */
+export const planoCompleto = (l: { plano: string; plano_ate: string | null; nivel: string } | null | undefined) =>
+  !!l && (l.plano === 'vitalicio' || l.plano === 'ativo' || (l.plano === 'mensal' && l.nivel === 'completo' && (!l.plano_ate || new Date(l.plano_ate) > new Date())));
 
 /** Duas festas se cruzam no horário (contando o intervalo de montagem da locadora). */
 export function cruzam(a: Reserva, b: Reserva, intervalo = 0) {

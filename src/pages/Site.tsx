@@ -7,7 +7,7 @@ import { Logo } from '../components/Marca';
 import { MENSAGENS_PADRAO } from '../lib/mensagens';
 import { PERGUNTAS } from '../lib/ajuda';
 import { linkWhatsApp } from '../lib/formato';
-import { LIMITE, PRECO, precoTexto } from '../lib/planos';
+import { ITENS_PLANO, LIMITE, PRECO, precoTexto } from '../lib/planos';
 
 /* ---------- Demonstração: tente alugar o mesmo brinquedo duas vezes ---------- */
 type Bloco = { quem: string; ini: number; fim: number; novo?: boolean };
@@ -85,25 +85,41 @@ const MOMENTOS: { titulo: string; itens: [NomeIcone, string, string][] }[] = [
     ['link', 'Link de reservas', 'O cliente escolhe a data e só vê o que está livre. O pedido chega pronto.'],
     ['combo', 'Combos', 'Pacotes como “pula-pula + piscina” com preço próprio.'],
     ['tag', 'Preço de fim de semana', 'Ajuste automático em sábados, domingos e datas de alta procura.'],
-    ['pix', 'Desconto no Pix', 'Você define a porcentagem e o total já sai calculado.'],
+    ['truck', 'Taxa de entrega', 'O cliente escolhe a região e o valor entra no total. Pode ser grátis a partir de um valor.'],
+    ['pix', 'Sinal e desconto no Pix', 'QR Code com o valor certo, direto para a sua chave. O BRINCAZ não cobra taxa.'],
   ] },
   { titulo: 'No dia', itens: [
     ['truck', 'Entregas e retiradas', 'As festas do dia em ordem de horário, com o endereço no mapa.'],
-    ['clock', 'Equipe', 'Escale quem vai em cada festa e mande a escala do dia pelo WhatsApp. Nos planos pagos.'],
+    ['clock', 'Equipe', 'Escale quem vai em cada festa e mande a escala do dia pelo WhatsApp. Nos planos Completo e Vitalício.'],
     ['msg', 'Mensagens prontas', 'Lembrete, confirmação e cobrança em um toque no WhatsApp.'],
-    ['doc', 'Contrato pronto', 'O termo de locação sai com os dados da festa para imprimir ou salvar em PDF.'],
+    ['doc', 'Contrato assinado', 'O termo sai com os dados da festa e o cliente assina com o dedo, no celular dele.'],
   ] },
   { titulo: 'Depois', itens: [
-    ['money', 'Sinal e restante', 'Saiba quem pagou o sinal e quanto falta receber.'],
+    ['money', 'Dinheiro do mês', 'O que entrou, o que falta receber e quais brinquedos rendem mais.'],
+    ['doc', 'Recibo', 'Sai pronto quando você marca o pagamento, para você e para o cliente.'],
     ['users', 'Clientes', 'O histórico de cada cliente para chamar de novo na próxima festa.'],
     ['wrench', 'Manutenção', 'Brinquedo furou? Ele sai da agenda até você liberar.'],
   ] },
 ];
 
+const TOUR: { img: string; alt: string; t: string; p: string; itens: string[] }[] = [
+  { img: 'link', alt: 'Link de reservas com os brinquedos livres na data escolhida', t: 'O cliente vê o que está livre e faz o pedido', p: 'Um link com a sua logo e as suas cores, para a bio do Instagram e o WhatsApp.',
+    itens: ['Ele vê na hora o que está livre na data e no horário dele', 'Preço, desconto do Pix e entrega já somados', 'O pedido chega com nome, endereço e telefone'] },
+  { img: 'cliente', alt: 'Página da reserva com QR Code do Pix para pagar o sinal', t: 'Ele paga o sinal e assina o contrato no celular', p: 'Você manda a página da reserva pelo WhatsApp. O cliente não baixa nada.',
+    itens: ['Pix com QR Code e o valor certo, direto na sua conta', 'Contrato assinado com o dedo, com data e hora', 'Recibo pronto quando você marca o pagamento'] },
+  { img: 'hoje', alt: 'Tela Hoje com as entregas e retiradas em ordem de horário', t: 'No dia, é só seguir a lista', p: 'Entregas e retiradas em ordem de horário, com endereço no mapa e quanto falta receber.',
+    itens: ['Um toque para marcar que entregou ou retirou', 'Mensagem pronta para avisar que está chegando', 'Escala da equipe para mandar no WhatsApp'] },
+  { img: 'dinheiro', alt: 'Tela Dinheiro com o recebido do mês e os brinquedos que mais rendem', t: 'No fim do mês, você sabe quanto sobrou', p: 'O que entrou, quem ainda deve e qual brinquedo vale a pena comprar mais um.',
+    itens: ['Recebido e a receber, festa por festa', 'Gastos com gasolina, equipe e conserto', 'Os brinquedos que mais rendem'] },
+];
+const Fone = ({ img, alt, prioridade }: { img: string; alt: string; prioridade?: boolean }) => (
+  <figure className="fone"><img src={`/telas/${img}.webp`} width={585} height={1266} alt={alt} loading={prioridade ? 'eager' : 'lazy'} decoding="async" /></figure>
+);
+
 export function Site({ logado }: { logado: boolean }) {
   useEffect(() => { document.title = 'BRINCAZ — Agenda e reservas para locadora de brinquedos'; }, []);
   const cta = logado ? '/hoje' : '/criar-conta';
-  const ctaTexto = logado ? 'Abrir meu painel' : 'Criar minha conta';
+  const ctaTexto = logado ? 'Abrir meu painel' : 'Começar grátis';
   const raiz = useRef<HTMLDivElement>(null);
   const [anima, setAnima] = useState(false);
   useEffect(() => {
@@ -132,24 +148,24 @@ export function Site({ logado }: { logado: boolean }) {
         <Link href="/" aria-label="BRINCAZ, início"><Logo /></Link>
         <div className="flex">
           {!logado && <Link className="lp-entrar" href="/entrar">Entrar</Link>}
-          <Link className="btn sm tang" href={cta}>{logado ? 'Abrir painel' : 'Criar conta'}</Link>
+          <Link className="btn sm tang" href={cta}>{logado ? 'Abrir painel' : 'Começar grátis'}</Link>
         </div>
       </div></nav>
 
       <header className="lp-hero" ref={heroRef}>
         <div className="lp-hero-txt">
           <p className="lp-para">Para locadoras de brinquedos e infláveis</p>
-          <h1>Nunca mais alugue o mesmo brinquedo duas vezes.</h1>
-          <p className="lp-lead">Agenda, link de reservas e as entregas do dia da sua locadora, tudo no celular.</p>
+          <h1>Seu cliente reserva pelo link. Você confirma e entrega.</h1>
+          <p className="lp-lead">Ele escolhe a data, paga o sinal no Pix e assina o contrato pelo celular. E o mesmo brinquedo não sai para duas festas no mesmo horário.</p>
           <div className="lp-ctas">
             <Link className="btn tang lp-btn" href={cta}>{ctaTexto}</Link>
-            {!logado && <Link className="lp-link" href="/entrar">Já tenho conta</Link>}
+            <a className="lp-link" href="#telas">Ver por dentro</a>
           </div>
-          <p className="lp-nota">Grátis para começar, sem cartão. Funciona no navegador: você e seus clientes não precisam baixar nada.</p>
+          <p className="lp-nota">Grátis até {LIMITE.brinquedos} brinquedos, para sempre. Sem cartão e sem baixar nada.</p>
         </div>
-        <div className="lp-hero-demo">
-          <p className="lp-teste">Teste agora, sem cadastro</p>
-          <Demo />
+        <div className="lp-hero-demo lp-fones">
+          <Fone img="link" alt="Link de reservas de uma locadora, com os brinquedos e os preços" prioridade />
+          <Fone img="cliente" alt="Página da reserva com o Pix do sinal" prioridade />
         </div>
       </header>
 
@@ -162,12 +178,30 @@ export function Site({ logado }: { logado: boolean }) {
         </div>
       </section>
 
+      <section className="lp-sec" id="telas">
+        <h2>Do pedido ao dinheiro na conta</h2>
+        <div className="lp-tour">
+          {TOUR.map((x) => (
+            <article className="tour" key={x.img}>
+              <div className="tour-t"><h3>{x.t}</h3><p>{x.p}</p><ul>{x.itens.map((i) => <li key={i}><Ic n="check" />{i}</li>)}</ul></div>
+              <div className="tour-f"><Fone img={x.img} alt={x.alt} /></div>
+            </article>
+          ))}
+        </div>
+        <p className="lp-exemplo">Telas reais do BRINCAZ com dados de exemplo.</p>
+      </section>
+
+      <section className="lp-prova"><div className="in3">
+        <div><h2>Tente alugar o mesmo pula-pula duas vezes.</h2><p className="lp-sub">Teste aqui, sem cadastro. O BRINCAZ confere o horário e o tempo de desmontar antes de aceitar.</p></div>
+        <Demo />
+      </div></section>
+
       <section className="lp-sec" id="como">
         <h2>Comece em três passos</h2>
         <ol className="passos2" data-revela>
-          <li><span className="nb">1</span><div><h3>Cadastre seus brinquedos</h3><p>Foto, preço e quantos iguais você tem.</p></div></li>
+          <li><span className="nb">1</span><div><h3>Cadastre seus brinquedos</h3><p>Marque numa lista os que você tem e coloque o preço. As fotos podem vir depois.</p></div></li>
           <li><span className="nb">2</span><div><h3>Mande seu link</h3><p>Coloque na bio do Instagram e no WhatsApp. O cliente escolhe a data e faz o pedido.</p></div></li>
-          <li><span className="nb">3</span><div><h3>Confirme e entregue</h3><p>Confirme com uma mensagem pronta e siga a lista de entregas do dia.</p></div></li>
+          <li><span className="nb">3</span><div><h3>Confirme e entregue</h3><p>Mande a página da reserva para o cliente pagar o sinal e assinar, e siga a lista do dia.</p></div></li>
         </ol>
       </section>
 
@@ -207,40 +241,17 @@ export function Site({ logado }: { logado: boolean }) {
 
       <section className="lp-sec" id="planos">
         <h2>Comece grátis. Assine quando a agenda encher.</h2>
-        <div className="lp-planos" data-revela>
-          <article>
-            <h3>Grátis</h3>
-            <p className="lp-preco">R$ 0<span>para sempre</span></p>
-            <ul>
-              <li>Até {LIMITE.brinquedos} brinquedos</li>
-              <li>Até {LIMITE.reservas} reservas por mês</li>
-              <li>Link de reservas e mensagens prontas</li>
-              <li>No limite, os pedidos chegam pelo seu WhatsApp</li>
-            </ul>
-            <Link className="btn ghost block" href={cta}>{logado ? 'Abrir painel' : 'Começar grátis'}</Link>
-          </article>
-          <article>
-            <h3>Mensal</h3>
-            <p className="lp-preco">{precoTexto(PRECO.mensal)}<span>por mês</span></p>
-            <ul>
-              <li>Brinquedos sem limite</li>
-              <li>Reservas sem limite</li>
-              <li>Equipe e escala das festas</li>
-              <li>Cancele quando quiser</li>
-            </ul>
-            <Link className="btn block" href={cta}>{logado ? 'Abrir painel' : 'Criar conta'}</Link>
-          </article>
-          <article className="lp-plano-vit">
-            <h3>Vitalício</h3>
-            <p className="lp-preco">{precoTexto(PRECO.vitalicio)}<span>uma vez só</span></p>
-            <ul>
-              <li>Tudo do Mensal</li>
-              <li>Sem mensalidade</li>
-              <li>Custa menos que 10 meses do Mensal</li>
-            </ul>
-            <Link className="btn tang block" href={cta}>{logado ? 'Abrir painel' : 'Criar conta'}</Link>
-          </article>
+        <div className="lp-planos quatro" data-revela>
+          {([['gratis', 'Grátis', 'para sempre'], ['essencial', 'Essencial', 'por mês'], ['mensal', 'Completo', 'por mês'], ['vitalicio', 'Vitalício', 'uma vez só']] as const).map(([k, nome, per]) => (
+            <article key={k} className={k === 'mensal' ? 'lp-destaque' : k === 'vitalicio' ? 'lp-plano-vit' : undefined}>
+              <h3>{nome}</h3>
+              <p className="lp-preco">{k === 'gratis' ? 'R$ 0' : precoTexto(PRECO[k])}<span>{per}</span></p>
+              <ul>{ITENS_PLANO[k].map((i) => <li key={i}>{i}</li>)}</ul>
+              <Link className={`btn block${k === 'gratis' || k === 'essencial' ? ' ghost' : ' tang'}`} href={cta}>{logado ? 'Abrir painel' : k === 'gratis' ? 'Começar grátis' : 'Criar conta'}</Link>
+            </article>
+          ))}
         </div>
+        <p className="lp-sub">Você cria a conta no Grátis e assina por dentro, quando quiser. Se passar de {LIMITE.reservas} reservas no mês, nada trava: os pedidos do link chegam pelo seu WhatsApp.</p>
         <p className="lp-sub">Pagamento pela Stripe. Desistiu em até 7 dias? Devolvemos 100%. <Link className="link" href="/reembolso">Política de reembolso</Link></p>
       </section>
 
@@ -255,7 +266,7 @@ export function Site({ logado }: { logado: boolean }) {
       <section className="lp-fim">
         <Logo branco altura={48} />
         <h2>Organize sua locadora ainda hoje.</h2>
-        <p>Cadastre os brinquedos, mande seu link e pare de perder tempo com confusão de agenda.</p>
+        <p>Cadastre os brinquedos, mande seu link e receba o primeiro pedido pronto.</p>
         <Link className="btn tang lp-btn" href={cta}>{ctaTexto}</Link>
       </section>
 

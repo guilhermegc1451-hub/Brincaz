@@ -5,7 +5,7 @@ import { supabase, mensagemErro, type Pessoa } from '../lib/supabase';
 import { addDias, dt, formatarTelefone, hm, hojeISO, iniciais, linkMapa, linkWhatsApp, MES_C, soDigitos, telefoneValido, DIAS } from '../lib/formato';
 import { ATIVAS } from '../lib/regras';
 import { ordenar } from '../components/Reserva';
-import { escalados, planoPago, situacao, textoEscala } from '../lib/equipe';
+import { escalados, planoCompleto, situacao, textoEscala } from '../lib/equipe';
 import { Botao, Campo, Folha, useAviso, Vazio } from '../components/UI';
 import { Ilustracao } from '../components/Ilustracao';
 import { Ic } from '../components/Icones';
@@ -25,10 +25,10 @@ export function Equipe() {
   const [editando, setEditando] = useState<Pessoa | 'nova' | null>(null);
   const [ocupado, setOcupado] = useState('');
 
-  if (!planoPago(loja?.plano, loja?.plano_ate)) {
+  if (!planoCompleto(loja)) {
     return (
       <Vazio ilustracao={<Ilustracao c="toboga" />} titulo="Organize quem vai em cada festa"
-        texto="Cadastre sua equipe, marque as folgas e escale cada pessoa nas entregas. O BRINCAZ avisa quando alguém já está em outra festa no mesmo horário. Disponível nos planos Mensal e Vitalício."
+        texto="Cadastre sua equipe, marque as folgas e escale cada pessoa nas entregas. O BRINCAZ avisa quando alguém já está em outra festa no mesmo horário. Disponível nos planos Completo e Vitalício."
         acao={<Link className="btn tang" href="/planos"><Ic n="star" />Ver planos</Link>} />
     );
   }

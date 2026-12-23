@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import type { EmailOtpType, Session } from '@supabase/supabase-js';
 import { configurado, linkVitrine, supabase } from './lib/supabase';
-import { abrirAjuda, abrirSugestao, irPara, lerTela, slugVitrine, useRota } from './lib/rota';
+import { abrirAjuda, abrirSugestao, irPara, lerTela, slugVitrine, tokenReserva, useRota } from './lib/rota';
 import { DadosProvider, useDados } from './lib/dados';
 import { Splash } from './components/Splash';
 import { Ic, type NomeIcone } from './components/Icones';
@@ -29,6 +29,9 @@ import { Ajustes } from './pages/Ajustes';
 import { Mais } from './pages/Mais';
 import { Sugestoes } from './pages/Sugestoes';
 import { Planos } from './pages/Planos';
+import { Dinheiro } from './pages/Dinheiro';
+import { Instalar } from './pages/Instalar';
+import { ReservaCliente } from './pages/ReservaCliente';
 import { Equipe } from './pages/Equipe';
 import { FolhaAjuda } from './components/Ajuda';
 import { FolhaSugestao } from './components/Sugestao';
@@ -103,6 +106,9 @@ export function App() {
 
   // Páginas abertas, sem login
   if (slug !== null) return <><Vitrine slug={slug} /><AvisoCookies /></>;
+  const token = tokenReserva(caminho);
+  if (token !== null) return <ReservaCliente token={token || '00000000-0000-4000-8000-000000000000'} />;
+  if (caminho === '/instalar') return <Instalar />;
   if (caminho === '/privacidade') return <Privacidade />;
   if (caminho === '/termos') return <Termos />;
   if (caminho === '/reembolso') return <Reembolso />;
@@ -139,9 +145,11 @@ function Redirecionar({ para }: { para: string }) {
 const MENU: { href: string; rotulo: string; ic: NomeIcone; telas: string[]; baixo?: boolean }[] = [
   { href: '/hoje', rotulo: 'Hoje', ic: 'hoje', telas: ['hoje'], baixo: true },
   { href: '/agenda', rotulo: 'Agenda', ic: 'agenda', telas: ['agenda'], baixo: true },
-  { href: '/reservas', rotulo: 'Reservas', ic: 'reservas', telas: ['reservas', 'reserva', 'nova', 'editar', 'contrato'], baixo: true },
+  { href: '/reservas', rotulo: 'Reservas', ic: 'reservas', telas: ['reservas', 'reserva', 'nova', 'editar', 'contrato', 'recibo'], baixo: true },
   { href: '/brinquedos', rotulo: 'Brinquedos', ic: 'brinquedos', telas: ['brinquedos'], baixo: true },
+  { href: '/dinheiro', rotulo: 'Dinheiro', ic: 'money', telas: ['dinheiro'] },
   { href: '/clientes', rotulo: 'Clientes', ic: 'users', telas: ['clientes'] },
+  { href: '/equipe', rotulo: 'Equipe', ic: 'truck', telas: ['equipe'] },
   { href: '/mensagens', rotulo: 'Mensagens prontas', ic: 'msg', telas: ['mensagens'] },
   { href: '/combos', rotulo: 'Combos', ic: 'combo', telas: ['combos'] },
   { href: '/precos', rotulo: 'Preços especiais', ic: 'tag', telas: ['precos'] },
@@ -149,11 +157,11 @@ const MENU: { href: string; rotulo: string; ic: NomeIcone; telas: string[]; baix
   { href: '/ajustes', rotulo: 'Ajustes', ic: 'cog', telas: ['ajustes'] },
 ];
 const TITULOS: Record<string, string> = {
-  hoje: 'Hoje', agenda: 'Agenda', reservas: 'Reservas', reserva: 'Reserva', nova: 'Nova reserva', editar: 'Editar reserva', contrato: 'Contrato',
+  hoje: 'Hoje', agenda: 'Agenda', reservas: 'Reservas', reserva: 'Reserva', nova: 'Nova reserva', editar: 'Editar reserva', contrato: 'Contrato', recibo: 'Recibo', dinheiro: 'Dinheiro',
   brinquedos: 'Brinquedos', combos: 'Combos', precos: 'Preços especiais', clientes: 'Clientes', equipe: 'Equipe', mensagens: 'Mensagens prontas',
   link: 'Meu link de reservas', ajustes: 'Ajustes', mais: 'Mais', sugestoes: 'Sugestões recebidas', planos: 'Planos',
 };
-const VOLTAR: Record<string, string> = { reserva: '/reservas', nova: '/reservas', editar: '', contrato: '', combos: '/mais', precos: '/mais', clientes: '/mais', mensagens: '/mais', link: '/mais', ajustes: '/mais', sugestoes: '/mais', planos: '/mais' };
+const VOLTAR: Record<string, string> = { reserva: '/reservas', nova: '/reservas', editar: '', contrato: '', recibo: '', dinheiro: '/mais', equipe: '/mais', combos: '/mais', precos: '/mais', clientes: '/mais', mensagens: '/mais', link: '/mais', ajustes: '/mais', sugestoes: '/mais', planos: '/mais' };
 
 async function sair() {
   if (!confirm('Sair da sua conta?')) return;
@@ -188,6 +196,8 @@ export function Painel() {
     case 'nova': pagina = <ReservaEditor />; break;
     case 'editar': pagina = <ReservaEditor id={tela.id} />; break;
     case 'contrato': pagina = <Contrato id={tela.id} />; break;
+    case 'recibo': pagina = <Contrato id={tela.id} recibo />; break;
+    case 'dinheiro': pagina = <Dinheiro />; break;
     case 'brinquedos': pagina = <Brinquedos />; break;
     case 'combos': pagina = <Combos />; break;
     case 'precos': pagina = <Precos />; break;
@@ -201,7 +211,7 @@ export function Painel() {
     case 'equipe': pagina = <Equipe />; break;
     default: pagina = <Hoje />;
   }
-  const voltar = tela.nome === 'editar' || tela.nome === 'contrato' ? `/reservas/${tela.id}` : VOLTAR[tela.nome];
+  const voltar = tela.nome === 'editar' || tela.nome === 'contrato' || tela.nome === 'recibo' ? `/reservas/${tela.id}` : VOLTAR[tela.nome];
   const ativaBaixo = MENU.find((m) => m.baixo && m.telas.includes(tela.nome)) ? tela.nome : 'mais';
   const novaReserva = () => irPara('/reservas/nova');
 

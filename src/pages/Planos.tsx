@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from '../App';
 import { useDados } from '../lib/dados';
 import { fData } from '../lib/formato';
-import { LIMITE, NOME_PLANO, PRECO, STRIPE, linkPagamento, precoTexto, useUsoPlano } from '../lib/planos';
+import { ITENS_PLANO, LIMITE, PRECO, STRIPE, linkPagamento, nomePlano, precoTexto, useUsoPlano } from '../lib/planos';
 import { param } from '../lib/rota';
 import { Ic } from '../components/Icones';
 
@@ -49,7 +49,7 @@ export function Planos() {
     <>
       {voltouDoPagamento && (
         <div className={`card plano-aviso${pago ? ' ok' : ''}`} role="status">
-          {pago ? <><Ic n="check" /><span><b>Pagamento confirmado.</b> Seu plano {NOME_PLANO[uso!.plano]} já está ativo. Obrigado!</span></>
+          {pago ? <><Ic n="check" /><span><b>Pagamento confirmado.</b> Seu plano {nomePlano(uso!)} já está ativo. Obrigado!</span></>
             : esperando ? <><Ic n="clock" /><span><b>Confirmando seu pagamento…</b> Isso leva alguns segundos.</span></>
             : <><Ic n="clock" /><span><b>Ainda não recebemos a confirmação.</b> Se você pagou, aguarde alguns minutos e abra esta tela de novo. Se precisar, fale com o suporte.</span></>}
         </div>
@@ -59,7 +59,7 @@ export function Planos() {
         <div className="flex between wrap">
           <div>
             <div className="xs muted b">Seu plano</div>
-            <h3 className="plano-nome">{uso ? NOME_PLANO[uso.plano] : '…'}</h3>
+            <h3 className="plano-nome">{uso ? nomePlano(uso) : '…'}</h3>
           </div>
           {ehMensal && uso?.plano_ate && <span className="pill p-ok">Renova até {fData(uso.plano_ate)}</span>}
           {uso?.plano === 'vitalicio' && <span className="pill p-ok">Sem mensalidade</span>}
@@ -73,7 +73,13 @@ export function Planos() {
             )}
           </div>
         )}
-        {pago && <p className="muted b sm mt">Brinquedos e reservas sem limite.</p>}
+        {pago && uso?.completo && <p className="muted b sm mt">Brinquedos e reservas sem limite.</p>}
+        {pago && uso && !uso.completo && <>
+          <div className="mt"><Barra rotulo="Brinquedos cadastrados" usado={uso.brinquedos} limite={uso.limite_brinquedos} /></div>
+          <p className="muted b sm mt">Reservas sem limite. No Completo, por {precoTexto(PRECO.mensal)}/mês, você tem brinquedos sem limite, equipe e gastos do mês.</p>
+          <a className="btn tang block mt" href={STRIPE.portal} target="_blank" rel="noopener noreferrer">Mudar para o Completo</a>
+          <p className="hint mt">Entre com o e-mail da assinatura e escolha “Atualizar assinatura”. Você paga só a diferença dos dias que faltam.</p>
+        </>}
         {ehMensal && uso?.assinatura && (
           <a className="btn ghost block mt" href={STRIPE.portal} target="_blank" rel="noopener noreferrer">Gerenciar ou cancelar assinatura</a>
         )}
@@ -83,27 +89,14 @@ export function Planos() {
         <>
           <h3 className="mt2 mb">Escolha seu plano</h3>
           <div className="planos">
-            <article className="plano">
-              <h4>Mensal</h4>
-              <div className="preco">{precoTexto(PRECO.mensal)}<span>/mês</span></div>
-              <ul>
-                <li><Ic n="check" />Brinquedos sem limite</li>
-                <li><Ic n="check" />Reservas sem limite</li>
-                <li><Ic n="check" />Cancele quando quiser</li>
-              </ul>
-              <a className="btn block" href={linkPagamento('mensal', loja.id, email)} rel="noopener noreferrer">Assinar o Mensal</a>
-            </article>
-            <article className="plano destaque">
-              <span className="selo-plano">Melhor custo</span>
-              <h4>Vitalício</h4>
-              <div className="preco">{precoTexto(PRECO.vitalicio)}<span>uma vez só</span></div>
-              <ul>
-                <li><Ic n="check" />Tudo do Mensal</li>
-                <li><Ic n="check" />Sem mensalidade, para sempre</li>
-                <li><Ic n="check" />Custa menos que 10 meses do Mensal</li>
-              </ul>
-              <a className="btn tang block" href={linkPagamento('vitalicio', loja.id, email)} rel="noopener noreferrer">Comprar o Vitalício</a>
-            </article>
+            {([['essencial', 'Essencial', '/mês', 'Assinar o Essencial'], ['mensal', 'Completo', '/mês', 'Assinar o Completo'], ['vitalicio', 'Vitalício', 'uma vez só', 'Comprar o Vitalício']] as const).map(([k, nome, per, acao]) => (
+              <article key={k} className={`plano${k === 'mensal' ? ' destaque' : ''}`}>
+                <h4>{nome}</h4>
+                <div className="preco">{precoTexto(PRECO[k])}<span>{per}</span></div>
+                <ul>{ITENS_PLANO[k].map((i) => <li key={i}><Ic n="check" />{i}</li>)}</ul>
+                <a className={`btn block${k === 'mensal' ? ' tang' : ''}`} href={linkPagamento(k, loja.id, email)} rel="noopener noreferrer">{acao}</a>
+              </article>
+            ))}
           </div>
           <p className="hint mt">
             Grátis continua para sempre com até {LIMITE.brinquedos} brinquedos e {LIMITE.reservas} reservas por mês.

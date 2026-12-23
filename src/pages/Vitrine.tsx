@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { supabase, mensagemErro, urlFoto, type Brinquedo, type Combo, type Faixa, type FormaPagamento, type Regra } from '../lib/supabase';
+import { supabase, mensagemErro, urlFoto, type Brinquedo, type Combo, type Faixa, type FormaPagamento, type Regra, type Taxa } from '../lib/supabase';
 import { addDias, dt, fDataL, hm, hojeISO, linkWhatsApp, maiuscula, moeda, soDigitos, telefoneValido, toMin } from '../lib/formato';
-import { expandir, linhasDe, livres, precoNaData, totais, usoNoHorario, type Escolha } from '../lib/regras';
+import { expandir, linhasDe, livres, precoNaData, taxaDaRegiao, totais, usoNoHorario, type Escolha } from '../lib/regras';
 import { FotoBrinquedo, Ilustracao } from '../components/Ilustracao';
 import { varsAparencia, type FormaBotao } from '../lib/aparencia';
 import { Logo } from '../components/Marca';
@@ -12,7 +12,7 @@ import { TIPOS_EVENTO } from './ReservaEditor';
 import { buscarCep, formatarCep, juntarEndereco, lerCampos, type Modo } from '../lib/campos';
 
 interface LojaPublica { nome: string; slug: string; whatsapp: string | null; cidade: string | null; pix_desconto: number; sinal_pct: number; intervalo_min: number; faixas: Faixa[]; boas_vindas: string | null; pedido_whatsapp?: boolean; campos?: unknown;
-  logo_path?: string | null; cor_principal?: string; cor_botao?: string; botao_forma?: FormaBotao; texto_botao?: string | null; instagram?: string | null }
+  logo_path?: string | null; cor_principal?: string; cor_botao?: string; botao_forma?: FormaBotao; texto_botao?: string | null; instagram?: string | null; taxas_entrega?: Taxa[]; frete_gratis_acima?: number | null }
 interface DadosVitrine { loja: LojaPublica; brinquedos: Brinquedo[]; combos: Combo[]; regras: Regra[] }
 interface Pedido { nome: string; data: string; ini: string; fim: string; itens: string; endereco: string; total: number; porWhats?: boolean; extra?: string }
 
@@ -46,6 +46,7 @@ export function Vitrine({ slug }: { slug: string }) {
   const [cep, setCep] = useState(''); const [rua, setRua] = useState(''); const [numero, setNumero] = useState('');
   const [complemento, setComplemento] = useState(''); const [bairro, setBairro] = useState(''); const [cidade, setCidade] = useState('');
   const [referencia, setReferencia] = useState(''); const [extraResp, setExtraResp] = useState(''); const [buscandoCep, setBuscandoCep] = useState(false);
+  const [regiao, setRegiao] = useState('');
   const [tipo, setTipo] = useState(''); const [obs, setObs] = useState(''); const [isca, setIsca] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [pedido, setPedido] = useState<Pedido | null>(null);
@@ -57,7 +58,7 @@ export function Vitrine({ slug }: { slug: string }) {
       const x = d as DadosVitrine;
       if (x.loja.cidade) setCidade((c) => c || x.loja.cidade!);
       setV({
-        loja: { ...x.loja, pix_desconto: Number(x.loja.pix_desconto), sinal_pct: Number(x.loja.sinal_pct), intervalo_min: Number(x.loja.intervalo_min) },
+        loja: { ...x.loja, pix_desconto: Number(x.loja.pix_desconto), sinal_pct: Number(x.loja.sinal_pct), intervalo_min: Number(x.loja.intervalo_min), taxas_entrega: (x.loja.taxas_entrega ?? []).map((t) => ({ nome: t.nome, valor: Number(t.valor) })), frete_gratis_acima: x.loja.frete_gratis_acima == null ? null : Number(x.loja.frete_gratis_acima) },
         brinquedos: x.brinquedos.map((b) => ({ ...b, preco: Number(b.preco), quantidade: Number(b.quantidade), ativo: true })),
         combos: x.combos.map((c) => ({ ...c, preco: Number(c.preco), combo_itens: c.combo_itens.map((i) => ({ ...i, qtd: Number(i.qtd) })) })),
         regras: x.regras.map((r) => ({ ...r, ajuste_pct: Number(r.ajuste_pct), dias_semana: (r.dias_semana ?? []).map(Number) })),
@@ -119,7 +120,11 @@ export function Vitrine({ slug }: { slug: string }) {
   const linhas = linhasDe(escolha, v.brinquedos, v.combos, data, v.regras);
   const CF = lerCampos(L.campos);
   const rot = (m: Modo) => (m === 'opcional' ? <span className="opc"> (opcional)</span> : null);
-  const T = totais(linhas, CF.pagamento === 'nao' ? 'combinar' : forma, L.pix_desconto);
+  const formaUsada = CF.pagamento === 'nao' ? 'combinar' : forma;
+  const semTaxa = totais(linhas, formaUsada, L.pix_desconto);
+  const taxas = L.taxas_entrega ?? [], gratisAcima = L.frete_gratis_acima ?? null;
+  const taxa = taxaDaRegiao(taxas, regiao, semTaxa.total, gratisAcima);
+  const T = totais(linhas, formaUsada, L.pix_desconto, 0, taxa);
   const nItens = linhas.reduce((s, l) => s + l.qtd, 0);
   const mudar = (k: string, q: number) => setEscolha((e) => ({ ...e, [k]: q }));
 
@@ -134,6 +139,7 @@ export function Vitrine({ slug }: { slug: string }) {
     if (!numero.trim()) return avisar('Digite o número. Se não tiver, escreva "s/n".', true);
     if (bairro.trim().length < 2) return avisar('Digite o bairro.', true);
     if (cidade.trim().length < 2) return avisar('Digite a cidade.', true);
+    if (taxas.length && !regiao) return avisar('Escolha a região da entrega.', true);
     if (precisa(C.complemento, complemento)) return avisar('Preencha o complemento.', true);
     if (precisa(C.referencia, referencia)) return avisar('Digite um ponto de referência.', true);
     if (precisa(C.tipo_evento, tipo)) return avisar('Escolha o tipo de evento.', true);
@@ -147,7 +153,7 @@ export function Vitrine({ slug }: { slug: string }) {
       C.obs !== 'nao' && obs.trim(),
     ].filter(Boolean).join('\n').slice(0, 500);
     const base: Pedido = { nome: nome.trim(), data, ini, fim, itens: linhas.map((l) => `${l.qtd}x ${l.nome}`).join(', '), endereco, total: T.total };
-    const extra = [tipo && `Evento: ${tipo}`, C.pagamento !== 'nao' && `Pagamento: ${({ pix: 'Pix', dinheiro: 'Dinheiro', cartao: 'Cartão', combinar: 'Combinar' } as Record<string, string>)[forma] ?? forma}`, obsFinal && `Obs.: ${obsFinal}`].filter(Boolean).join('\n');
+    const extra = [regiao && `Região da entrega: ${regiao}`, tipo && `Evento: ${tipo}`, C.pagamento !== 'nao' && `Pagamento: ${({ pix: 'Pix', dinheiro: 'Dinheiro', cartao: 'Cartão', combinar: 'Combinar' } as Record<string, string>)[forma] ?? forma}`, obsFinal && `Obs.: ${obsFinal}`].filter(Boolean).join('\n');
     const porWhats = () => { setPedido({ ...base, porWhats: true, extra }); setEtapa('ok'); window.scrollTo(0, 0); };
     // Locadora no limite do plano Grátis: o pedido segue pelo WhatsApp dela.
     if (L.pedido_whatsapp) return porWhats();
@@ -156,7 +162,7 @@ export function Vitrine({ slug }: { slug: string }) {
       p_slug: slug,
       dados: {
         cliente_nome: nome.trim(), cliente_whatsapp: soDigitos(whats), endereco, tipo_evento: tipo, obs: obsFinal,
-        data, hora_inicio: ini, hora_fim: fim, forma_pagamento: C.pagamento === 'nao' ? 'combinar' : forma, site: isca,
+        regiao, data, hora_inicio: ini, hora_fim: fim, forma_pagamento: C.pagamento === 'nao' ? 'combinar' : forma, site: isca,
         itens: linhas.map((l) => ({ tipo: l.tipo, id: l.id, qtd: l.qtd })),
       },
     });
@@ -313,6 +319,13 @@ export function Vitrine({ slug }: { slug: string }) {
               </div>
               {CF.referencia !== 'nao' && <div className="f"><label htmlFor="vt_ref">Ponto de referência{rot(CF.referencia)}</label><input id="vt_ref" className="in" maxLength={100} placeholder="Ex.: ao lado da padaria, portão azul" value={referencia} onChange={(e) => setReferencia(e.target.value)} /></div>}
             </fieldset>
+            {taxas.length > 0 && <div className="f"><label htmlFor="vt_reg">Região da entrega</label>
+              <select id="vt_reg" className="in" value={regiao} onChange={(e) => setRegiao(e.target.value)}>
+                <option value="">Escolha</option>
+                {taxas.map((t) => { const v = taxaDaRegiao(taxas, t.nome, semTaxa.total, gratisAcima); return <option key={t.nome} value={t.nome}>{t.nome} · {v > 0 ? moeda(v) : 'grátis'}</option>; })}
+              </select>
+              {gratisAcima != null && semTaxa.total < gratisAcima && <span className="hint">Entrega grátis a partir de {moeda(gratisAcima)} em brinquedos.</span>}
+            </div>}
             {CF.tipo_evento !== 'nao' && <div className="f"><label htmlFor="vt_t">Tipo de evento{rot(CF.tipo_evento)}</label><select id="vt_t" className="in" value={tipo} onChange={(e) => setTipo(e.target.value)}><option value="">—</option>{TIPOS_EVENTO.map((t) => <option key={t}>{t}</option>)}</select></div>}
             {CF.extra !== 'nao' && CF.extra_titulo && <div className="f"><label htmlFor="vt_x">{CF.extra_titulo}{rot(CF.extra)}</label><input id="vt_x" className="in" maxLength={150} value={extraResp} onChange={(e) => setExtraResp(e.target.value)} /></div>}
             {CF.pagamento !== 'nao' && <div className="f"><label htmlFor="vt_p">Como prefere pagar?</label>
@@ -323,6 +336,7 @@ export function Vitrine({ slug }: { slug: string }) {
             {CF.obs !== 'nao' && <div className="f"><label htmlFor="vt_o">Observações{rot(CF.obs)}</label><textarea id="vt_o" className="in" maxLength={300} placeholder="Ex.: festa no salão do condomínio, tem tomada perto" value={obs} onChange={(e) => setObs(e.target.value)} /></div>}
             <div className="hp" aria-hidden="true"><label htmlFor="vt_site">Site</label><input id="vt_site" tabIndex={-1} autoComplete="off" value={isca} onChange={(e) => setIsca(e.target.value)} /></div>
             {T.desconto_pix > 0 && <><div className="tot muted"><span>Subtotal</span><span>{moeda(T.subtotal)}</span></div><div className="tot muted"><span>Desconto Pix</span><span>− {moeda(T.desconto_pix)}</span></div></>}
+            {regiao && <div className="tot muted"><span>Entrega ({regiao})</span><span>{taxa > 0 ? moeda(taxa) : 'Grátis'}</span></div>}
             <div className="tot big"><span>Total</span><span>{moeda(T.total)}</span></div>
             <p className="hint mt">{L.pedido_whatsapp ? 'O pedido vai pelo WhatsApp da locadora, que confirma a data com você' : 'É um pedido de reserva: os brinquedos ficam guardados para você e a locadora confirma pelo WhatsApp'}{L.sinal_pct ? `, junto com o sinal de ${String(L.sinal_pct).replace('.', ',')}%` : ''}.</p>
             <Botao type="submit" carregando={enviando} className="btn tang block mt">{L.pedido_whatsapp ? 'Continuar no WhatsApp' : L.texto_botao || 'Enviar pedido de reserva'}</Botao>

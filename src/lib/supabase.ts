@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import type { TipoPix } from './pix';
 
 // Aceita a URL mesmo se colarem com /rest/v1/, barra no fim ou espaços.
 export const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)
@@ -31,18 +32,22 @@ export const supabase = createClient(SUPABASE_URL ?? 'https://invalido.supabase.
 
 export const urlFoto = (path: string | null | undefined) =>
   path && SUPABASE_URL ? `${SUPABASE_URL}/storage/v1/object/public/brinquedos/${path.split('/').map(encodeURIComponent).join('/')}` : null;
+export const linkReserva = (token: string) => `${location.origin}/r/${token}`;
 export const linkVitrine = (slug: string) => `${location.origin}/l/${slug}`;
 
 export type Categoria = 'inflavel' | 'cama' | 'toboga' | 'piscina' | 'gangorra' | 'mesa' | 'outro';
 export type StatusReserva = 'pre_reserva' | 'confirmada' | 'concluida' | 'cancelada';
 export type FormaPagamento = 'pix' | 'dinheiro' | 'cartao' | 'combinar';
 
+export interface Taxa { nome: string; valor: number }
+export interface Gasto { id: string; data: string; descricao: string; categoria: string; valor: number }
 export interface Faixa { nome: string; inicio: string; fim: string }
 export interface Loja {
   id: string; nome: string; slug: string; whatsapp: string | null; cidade: string | null; pix_chave: string | null;
   pix_desconto: number; sinal_pct: number; intervalo_min: number; faixas: Faixa[]; contrato: string | null;
   boas_vindas: string | null; plano: 'gratis' | 'mensal' | 'vitalicio' | 'ativo' | 'bloqueado'; plano_ate: string | null;
   logo_path: string | null; cor_principal: string; cor_botao: string; botao_forma: 'pilula' | 'arredondado' | 'reto'; texto_botao: string | null; instagram: string | null; campos?: unknown;
+  taxas_entrega: Taxa[]; frete_gratis_acima: number | null; pix_tipo: TipoPix | null; nivel: 'essencial' | 'completo';
 }
 export interface Brinquedo {
   id: string; nome: string; categoria: Categoria; descricao: string | null; preco: number; quantidade: number;
@@ -56,7 +61,7 @@ export interface Linha { tipo: 'brinquedo' | 'combo'; brinquedo_id: string | nul
 export interface Ocupa { brinquedo_id: string; qtd: number }
 export interface Reserva {
   id: string; cliente_id: string | null; cliente_nome: string; cliente_whatsapp: string | null; data: string; hora_inicio: string; hora_fim: string;
-  endereco: string | null; tipo_evento: string | null; subtotal: number; desconto_pix: number; desconto: number; total: number; sinal: number;
+  endereco: string | null; tipo_evento: string | null; subtotal: number; desconto_pix: number; desconto: number; taxa_entrega: number; regiao: string | null; token: string; total: number; sinal: number;
   sinal_pago: boolean; pago_total: boolean; forma_pagamento: FormaPagamento; status: StatusReserva; entregue: boolean; retirado: boolean;
   origem: 'painel' | 'link'; obs: string | null; criado_em: string; reserva_linhas: Linha[]; reserva_ocupa: Ocupa[];
 }
@@ -88,9 +93,17 @@ export function mensagemErro(e: unknown): string {
     [/CONFIRMACAO_INVALIDA/, 'Digite EXCLUIR para confirmar.'],
     [/NAO_ENCONTRADO/, 'Não encontrado.'],
     [/TimeoutError|Tempo esgotado|Failed to fetch|NetworkError/i, 'A conexão demorou demais. Confira sua internet e tente de novo.'],
-    [/EQUIPE_PLANO_PAGO/, 'A Equipe faz parte dos planos pagos. Assine em Mais › Planos para usar.'],
-    [/LIMITE_BRINQUEDOS/, 'O plano Grátis permite até 4 brinquedos. Assine em Mais › Planos para cadastrar sem limite.'],
-    [/LIMITE_RESERVAS/, 'Você chegou a 10 reservas este mês no plano Grátis. Assine em Mais › Planos para continuar sem limite.'],
+    [/EQUIPE_PLANO_PAGO/, 'A Equipe faz parte dos planos Completo e Vitalício. Assine em Mais › Planos para usar.'],
+    [/GASTOS_PLANO_COMPLETO/, 'Anotar gastos faz parte dos planos Completo e Vitalício. Veja em Mais › Planos.'],
+    [/LIMITE_ESSENCIAL/, 'O plano Essencial vai até 12 brinquedos. Mude para o Completo em Mais › Planos.'],
+    [/REGIAO_INVALIDA/, 'Escolha a região da entrega.'],
+    [/TAXA_INVALIDA/, 'Confira a taxa de entrega.'],
+    [/lojas_taxas_check/, 'Confira as regiões de entrega: nome sem repetir e valor de 0 a 10.000.'],
+    [/RESERVA_ENCERRADA/, 'Esta reserva já foi encerrada.'],
+    [/ASSINATURA_INVALIDA/, 'Assine no quadro com o dedo.'],
+    [/JA_ASSINADO/, 'Este contrato já foi assinado.'],
+    [/LIMITE_BRINQUEDOS/, 'O plano Grátis permite até 4 brinquedos. O Essencial vai até 12 e o Completo não tem limite. Veja em Mais › Planos.'],
+    [/LIMITE_RESERVAS/, 'Você chegou a 10 reservas este mês no plano Grátis. Assine em Mais › Planos: a partir do Essencial as reservas são sem limite.'],
     [/EMAIL_EM_USO|already registered|already been registered/i, 'Esse e-mail já tem conta no BRINCAZ. Toque em “Entrar” ou em “Esqueci a senha”.'],
     [/WHATSAPP_EM_USO/, 'Esse WhatsApp já está em outra conta do BRINCAZ. Use outro número.'],
     [/Database error saving new user/i, 'Esse e-mail ou WhatsApp já tem conta no BRINCAZ. Entre com a conta que você já tem.'],

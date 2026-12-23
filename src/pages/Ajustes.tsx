@@ -3,6 +3,7 @@ import { useDados } from '../lib/dados';
 import { supabase, mensagemErro, type Faixa } from '../lib/supabase';
 import { avaliarSenha, formatarTelefone, lerNumero, soDigitos, telefoneValido, toMin } from '../lib/formato';
 import { Botao, Campo, CampoSenha, Folha, useAviso } from '../components/UI';
+import { TIPOS_PIX, tipoDaChave, validarChave, type TipoPix } from '../lib/pix';
 import { Ic } from '../components/Icones';
 import { Link } from '../App';
 import { urlFoto } from '../lib/supabase';
@@ -14,6 +15,10 @@ export function Ajustes() {
   const [whats, setWhats] = useState(formatarTelefone(loja?.whatsapp));
   const [cidade, setCidade] = useState(loja?.cidade ?? '');
   const [pix, setPix] = useState(loja?.pix_chave ?? '');
+  const [pixTipo, setPixTipo] = useState<TipoPix | ''>(loja?.pix_tipo ?? (loja?.pix_chave ? tipoDaChave(loja.pix_chave) ?? '' : ''));
+  const br = (v: number) => String(v).replace('.', ',');
+  const [taxas, setTaxas] = useState<{ nome: string; valor: string }[]>((loja?.taxas_entrega ?? []).map((t) => ({ nome: t.nome, valor: br(t.valor) })));
+  const [gratis, setGratis] = useState(loja?.frete_gratis_acima != null ? br(loja.frete_gratis_acima) : '');
   const [pixDesc, setPixDesc] = useState(loja?.pix_desconto ? String(loja.pix_desconto).replace('.', ',') : '');
   const [sinal, setSinal] = useState(loja?.sinal_pct ? String(loja.sinal_pct).replace('.', ',') : '');
   const [intervalo, setIntervalo] = useState(loja?.intervalo_min ? String(loja.intervalo_min) : '');
@@ -37,9 +42,17 @@ export function Ajustes() {
     if (!Number.isInteger(iv) || iv < 0 || iv > 600) return avisar('Intervalo vai de 0 a 600 minutos.', true);
     if (fx.some((f) => !f.nome || !f.inicio || !f.fim || toMin(f.fim) <= toMin(f.inicio))) return avisar('Em cada faixa, preencha nome, início e fim (fim depois do início).', true);
     if (fx.length > 8) return avisar('No máximo 8 faixas.', true);
+    if (pix.trim() && !pixTipo) return avisar('Escolha o tipo da chave Pix.', true);
+    const erroPix = pix.trim() && pixTipo ? validarChave(pixTipo, pix) : null;
+    if (erroPix) return avisar(`Chave Pix: ${erroPix}`, true);
+    const tx = taxas.map((t) => ({ nome: t.nome.trim(), valor: t.valor.trim() ? lerNumero(t.valor) : 0 })).filter((t, i) => t.nome || taxas[i].valor);
+    if (tx.some((t) => !t.nome || Number.isNaN(t.valor) || t.valor < 0 || t.valor > 10000)) return avisar('Em cada região, preencha o nome e o valor da entrega.', true);
+    if (new Set(tx.map((t) => t.nome.toLowerCase())).size !== tx.length) return avisar('Tem região de entrega repetida.', true);
+    const ga = gratis.trim() ? lerNumero(gratis) : null;
+    if (ga !== null && (Number.isNaN(ga) || ga < 0 || ga > 100000)) return avisar('Confira o valor da entrega grátis.', true);
     setSalvando(true);
     const { error } = await supabase.from('lojas').update({
-      nome: nome.trim(), whatsapp: soDigitos(whats) || null, cidade: cidade.trim() || null, pix_chave: pix.trim() || null,
+      nome: nome.trim(), whatsapp: soDigitos(whats) || null, cidade: cidade.trim() || null, pix_chave: pix.trim() || null, pix_tipo: pix.trim() ? pixTipo || null : null, taxas_entrega: tx, frete_gratis_acima: ga,
       pix_desconto: pd, sinal_pct: sp, intervalo_min: iv, faixas: fx, contrato: contrato.trim() || null,
     }).eq('id', lojaId);
     setSalvando(false);
@@ -67,11 +80,26 @@ export function Ajustes() {
         </div>
         <div className="card">
           <h4>Pagamento</h4>
-          <Campo rotulo="Chave Pix" value={pix} onChange={(e) => setPix(e.target.value)} maxLength={120} placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" ajuda="Aparece nas mensagens de sinal e cobrança. Não aparece no link público." />
+          <Campo rotulo="Chave Pix" value={pix} onChange={(e) => { setPix(e.target.value); const t = tipoDaChave(e.target.value); if (t) setPixTipo(t); }} maxLength={120} placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" ajuda="Vira QR Code e Pix copia e cola na página que você manda para o cliente. Não aparece no link público." />
+          <div className="f"><label htmlFor="aj_pt">Tipo da chave</label>
+            <select id="aj_pt" className="in" value={pixTipo} onChange={(e) => setPixTipo(e.target.value as TipoPix | '')}><option value="">Escolha</option>{(Object.keys(TIPOS_PIX) as TipoPix[]).map((t) => <option key={t} value={t}>{TIPOS_PIX[t]}</option>)}</select></div>
           <div className="row2">
             <Campo rotulo="Desconto no Pix (%)" inputMode="decimal" value={pixDesc} onChange={(e) => setPixDesc(e.target.value)} placeholder="0" />
             <Campo rotulo="Sinal padrão (%)" inputMode="decimal" value={sinal} onChange={(e) => setSinal(e.target.value)} placeholder="0" />
           </div>
+        </div>
+        <div className="card">
+          <h4>Entrega</h4>
+          <p className="hint mb">Cobra entrega? Cadastre as regiões e o cliente escolhe a dele no link. Sem regiões, nada é cobrado.</p>
+          {taxas.map((t, i) => (
+            <div className="taxa" key={i}>
+              <input className="in" placeholder="Bairro ou cidade" maxLength={40} value={t.nome} onChange={(e) => setTaxas((x) => x.map((y, j) => (j === i ? { ...y, nome: e.target.value } : y)))} aria-label="Região" />
+              <input className="in" inputMode="decimal" placeholder="R$ 0,00" value={t.valor} onChange={(e) => setTaxas((x) => x.map((y, j) => (j === i ? { ...y, valor: e.target.value } : y)))} aria-label="Valor da entrega" />
+              <button type="button" className="x" onClick={() => setTaxas((x) => x.filter((_, j) => j !== i))} aria-label="Remover região">×</button>
+            </div>
+          ))}
+          {taxas.length < 40 && <button type="button" className="btn sm soft" onClick={() => setTaxas((x) => [...x, { nome: '', valor: '' }])}><Ic n="plus" />Adicionar região</button>}
+          {taxas.length > 0 && <div className="mt"><Campo rotulo="Entrega grátis a partir de (R$)" inputMode="decimal" value={gratis} onChange={(e) => setGratis(e.target.value)} placeholder="Deixe vazio para sempre cobrar" /></div>}
         </div>
         <div className="card">
           <h4>Horários</h4>

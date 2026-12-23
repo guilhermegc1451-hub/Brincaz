@@ -3,6 +3,7 @@ import { useDados } from '../lib/dados';
 import { supabase, mensagemErro, urlFoto, type Brinquedo, type Categoria } from '../lib/supabase';
 import { hojeISO, lerNumero, moeda } from '../lib/formato';
 import { ATIVAS } from '../lib/regras';
+import { useUsoPlano } from '../lib/planos';
 import { comprimir } from '../lib/imagem';
 import { CATEGORIAS, FotoBrinquedo, Ilustracao, nomeCategoria } from '../components/Ilustracao';
 import { Botao, Campo, Folha, Interruptor, useAviso, Vazio } from '../components/UI';
@@ -11,11 +12,13 @@ import { Ic } from '../components/Icones';
 export function Brinquedos() {
   const { brinquedos } = useDados();
   const [aberto, setAberto] = useState<Brinquedo | 'novo' | null>(null);
+  const [prontos, setProntos] = useState(false);
   if (!brinquedos.length) return (
     <>
       <Vazio ilustracao={<Ilustracao c="inflavel" />} titulo="Cadastre seu primeiro brinquedo"
-        texto="Foto, preço e quantos iguais você tem. Depois disso a agenda já começa a trabalhar por você."
-        acao={<button className="btn tang" onClick={() => setAberto('novo')}><Ic n="plus" />Adicionar brinquedo</button>} />
+        texto="Marque na lista os que você tem e coloque o preço. As fotos você põe depois."
+        acao={<div className="flex wrap" style={{ justifyContent: 'center' }}><button className="btn tang" onClick={() => setProntos(true)}><Ic n="check" />Escolher de uma lista</button><button className="btn soft" onClick={() => setAberto('novo')}><Ic n="plus" />Cadastrar um por um</button></div>} />
+      {prontos && <FolhaProntos fechar={() => setProntos(false)} />}
       {aberto && <FolhaBrinquedo b={aberto === 'novo' ? null : aberto} fechar={() => setAberto(null)} />}
     </>
   );
@@ -33,6 +36,63 @@ export function Brinquedos() {
       </div>
       {aberto && <FolhaBrinquedo b={aberto === 'novo' ? null : aberto} fechar={() => setAberto(null)} />}
     </>
+  );
+}
+
+const PRONTOS: [string, Categoria][] = [
+  ['Pula-pula inflável', 'inflavel'], ['Castelo inflável', 'inflavel'], ['Cama elástica', 'cama'], ['Tobogã inflável', 'toboga'], ['Escorregador infantil', 'toboga'],
+  ['Piscina de bolinhas', 'piscina'], ['Futebol de sabão', 'inflavel'], ['Gangorra', 'gangorra'], ['Balanço', 'gangorra'], ['Pebolim', 'outro'], ['Air game', 'outro'],
+  ['Mesa de ping-pong', 'outro'], ['Algodão-doce', 'outro'], ['Pipoqueira', 'outro'], ['Mesa com 4 cadeiras', 'mesa'], ['Mesa infantil', 'mesa'],
+];
+
+/** Cadastro rápido: marca os brinquedos mais comuns e põe preço e quantidade de uma vez. */
+function FolhaProntos({ fechar }: { fechar: () => void }) {
+  const { loja, recarregar } = useDados();
+  const { uso } = useUsoPlano();
+  const avisar = useAviso();
+  const [sel, setSel] = useState<Record<string, { preco: string; qtd: string }>>({});
+  const [salvando, setSalvando] = useState(false);
+  const n = Object.keys(sel).length;
+  const max = !uso || uso.completo ? 99 : Math.max(0, uso.limite_brinquedos - uso.brinquedos);
+  const alternar = (nome: string) => setSel((s) => {
+    if (s[nome]) { const { [nome]: _, ...r } = s; return r; }
+    if (Object.keys(s).length >= max) { avisar(`Seu plano vai até ${uso?.limite_brinquedos} brinquedos. Dá para mudar em Mais › Planos.`, true); return s; }
+    return { ...s, [nome]: { preco: '', qtd: '1' } };
+  });
+  async function salvar(e: FormEvent) {
+    e.preventDefault();
+    if (!loja) return;
+    const linhas = PRONTOS.filter(([nome]) => sel[nome]).map(([nome, categoria]) => ({ loja_id: loja.id, nome, categoria, preco: lerNumero(sel[nome].preco), quantidade: parseInt(sel[nome].qtd, 10) }));
+    const ruim = linhas.find((l) => Number.isNaN(l.preco) || l.preco < 0 || l.preco > 100000 || !(l.quantidade >= 1 && l.quantidade <= 999));
+    if (ruim) return avisar(`Confira o preço e a quantidade de “${ruim.nome}”.`, true);
+    setSalvando(true);
+    const { error } = await supabase.from('brinquedos').insert(linhas);
+    setSalvando(false);
+    if (error) return avisar(mensagemErro(error), true);
+    avisar(linhas.length === 1 ? 'Brinquedo cadastrado!' : `${linhas.length} brinquedos cadastrados!`);
+    fechar();
+    await recarregar();
+  }
+  return (
+    <Folha titulo="Quais você tem?" fechar={fechar}>
+      <form onSubmit={salvar} noValidate>
+        <div className="card prontos">
+          {PRONTOS.map(([nome, c]) => {
+            const x = sel[nome];
+            return (
+              <div key={nome} className={`pronto${x ? ' on' : ''}`}>
+                <label><input type="checkbox" checked={!!x} onChange={() => alternar(nome)} /><span className="ph"><Ilustracao c={c} /></span><b>{nome}</b></label>
+                {x && <div className="pronto-c">
+                  <label><span>Preço (R$)</span><input className="in" inputMode="decimal" placeholder="0,00" value={x.preco} onChange={(e) => setSel((s) => ({ ...s, [nome]: { ...x, preco: e.target.value } }))} /></label>
+                  <label><span>Quantos iguais</span><input className="in" inputMode="numeric" value={x.qtd} onChange={(e) => setSel((s) => ({ ...s, [nome]: { ...x, qtd: e.target.value.replace(/\D/g, '') } }))} /></label>
+                </div>}
+              </div>
+            );
+          })}
+        </div>
+        <div className="mfoot"><Botao type="submit" carregando={salvando} disabled={!n} className="btn tang grow">{n ? `Cadastrar ${n} ${n === 1 ? 'brinquedo' : 'brinquedos'}` : 'Marque os seus brinquedos'}</Botao></div>
+      </form>
+    </Folha>
   );
 }
 

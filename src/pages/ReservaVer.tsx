@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Link } from '../App';
 import { useDados } from '../lib/dados';
 import { irPara, param } from '../lib/rota';
-import { supabase, mensagemErro, type Reserva, type StatusReserva } from '../lib/supabase';
-import { fDataL, formatarTelefone, linkMapa, linkWhatsApp, maiuscula, moeda } from '../lib/formato';
+import { supabase, mensagemErro, linkReserva, type Reserva, type StatusReserva } from '../lib/supabase';
+import { useReservaPublica } from '../components/Termo';
+import { fDataL, formatarTelefone, linkMapa, linkWhatsApp, maiuscula, moeda, primeiroNome } from '../lib/formato';
 import { ATIVAS, restante } from '../lib/regras';
-import { planoPago, situacao } from '../lib/equipe';
+import { planoCompleto, situacao } from '../lib/equipe';
 import { FolhaMensagem, horario } from '../components/Reserva';
 import { Ic } from '../components/Icones';
 import { Interruptor, useAviso, Vazio } from '../components/UI';
@@ -75,6 +76,7 @@ export function ReservaVer({ id }: { id: string }) {
         {r.reserva_linhas.map((l, i) => <div className="tot" key={i}><span>{l.qtd}x {l.nome}{l.tipo === 'combo' && <span className="xs muted"> (combo)</span>}</span><span>{moeda(l.subtotal)}</span></div>)}
         {r.desconto_pix > 0 && <div className="tot muted"><span>Desconto Pix</span><span>− {moeda(r.desconto_pix)}</span></div>}
         {r.desconto > 0 && <div className="tot muted"><span>Desconto</span><span>− {moeda(r.desconto)}</span></div>}
+        {(r.taxa_entrega > 0 || r.regiao) && <div className="tot muted"><span>Entrega{r.regiao ? ` (${r.regiao})` : ''}</span><span>{r.taxa_entrega > 0 ? moeda(r.taxa_entrega) : 'Grátis'}</span></div>}
         <div className="tot big"><span>Total</span><span>{moeda(r.total)}</span></div>
         <div className="rv-pago">
           <div className="uso-barra" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pagoPct} aria-label="Quanto já foi pago"><span style={{ width: `${pagoPct}%` }} className={falta > 0 ? '' : 'ok'} /></div>
@@ -85,6 +87,7 @@ export function ReservaVer({ id }: { id: string }) {
       {r.obs && <section className="card rv-obs"><h4>Observações</h4><p className="sm" style={{ whiteSpace: 'pre-line' }}>{r.obs}</p></section>}
       </div>
       <div className="rv-b">
+      <PaginaCliente r={r} />
       <section className="card rv-check">
         <h4>Andamento</h4>
         <Interruptor titulo="Sinal pago" ajuda={moeda(r.sinal)} marcado={r.sinal_pago} mudar={(v) => campo('sinal_pago', v)} />
@@ -103,6 +106,7 @@ export function ReservaVer({ id }: { id: string }) {
       <div className="acts-g mt">
         <button className="btn soft" onClick={() => setMsg('')}><Ic n="wa" />Mensagem</button>
         <Link className="btn soft" href={`/reservas/${id}/contrato`}><Ic n="doc" />Contrato</Link>
+        {r.total - falta > 0 && <Link className="btn soft" href={`/reservas/${id}/recibo`}><Ic n="money" />Recibo</Link>}
         <Link className="btn soft" href={`/reservas/${id}/editar`}><Ic n="edit" />Editar</Link>
         <button className="btn danger" onClick={excluir}><Ic n="trash" />Excluir</button>
       </div>
@@ -112,12 +116,37 @@ export function ReservaVer({ id }: { id: string }) {
   );
 }
 
+/** O link que o cliente abre para conferir, pagar o sinal e assinar. */
+function PaginaCliente({ r }: { r: Reserva }) {
+  const { loja } = useDados();
+  const avisar = useAviso();
+  const d = useReservaPublica(r, r);
+  const url = linkReserva(r.token);
+  const ativa = ATIVAS.includes(r.status);
+  const pedeSinal = !r.sinal_pago && !r.pago_total && r.sinal > 0 && loja?.pix_chave && r.forma_pagamento !== 'dinheiro';
+  const faz = ['conferir os dados', pedeSinal && 'pagar o sinal no Pix', !d?.assinado && 'assinar o contrato'].filter(Boolean) as string[];
+  const lista = faz.length > 1 ? `${faz.slice(0, -1).join(', ')} e ${faz[faz.length - 1]}` : faz[0];
+  const texto = `Oi, ${primeiroNome(r.cliente_nome)}! Aqui está a página da sua reserva na ${loja?.nome}. Por ela você pode ${lista}:\n\n${url}`;
+  return (
+    <section className="card rv-cli">
+      <h4>Página do cliente</h4>
+      <p className={`rv-ass${d?.assinado ? ' ok' : ''}`}><Ic n={d?.assinado ? 'check' : 'doc'} />{!d ? 'Conferindo o contrato…' : d.assinado ? `Contrato assinado por ${d.assinado.nome}` : d.mudou ? 'A reserva mudou: falta assinar de novo' : 'Contrato ainda não assinado'}</p>
+      {ativa && (pedeSinal || !d?.assinado) && <p className="hint">O cliente confere a festa{pedeSinal ? ', paga o sinal no Pix' : ''} e assina o contrato com o dedo, sem baixar nada.</p>}
+      <div className="flex wrap mt">
+        {r.cliente_whatsapp && <a className="btn sm tang" href={linkWhatsApp(r.cliente_whatsapp, texto)} target="_blank" rel="noopener noreferrer"><Ic n="wa" />Mandar no WhatsApp</a>}
+        <button className="btn sm soft" onClick={() => navigator.clipboard?.writeText(url).then(() => avisar('Link copiado!'), () => avisar('Não deu para copiar', true))}><Ic n="copy" />Copiar link</button>
+        <a className="btn sm ghost" href={url} target="_blank" rel="noopener"><Ic n="eye" />Ver</a>
+      </div>
+    </section>
+  );
+}
+
 function SecaoEquipe({ r }: { r: Reserva }) {
   const { loja, equipe, escala, folgas, reservas, recarregar } = useDados();
   const avisar = useAviso();
   const [mexendo, setMexendo] = useState('');
-  if (!planoPago(loja?.plano, loja?.plano_ate)) {
-    return <section className="card rv-equipe"><h4>Equipe</h4><p className="sm muted">Escale quem vai montar e entregar. Disponível nos planos pagos.</p><Link className="btn sm soft mt" href="/planos"><Ic n="star" />Ver planos</Link></section>;
+  if (!planoCompleto(loja)) {
+    return <section className="card rv-equipe"><h4>Equipe</h4><p className="sm muted">Escale quem vai montar e entregar. Disponível nos planos Completo e Vitalício.</p><Link className="btn sm soft mt" href="/planos"><Ic n="star" />Ver planos</Link></section>;
   }
   const ativos = equipe.filter((p) => p.ativo || escala.some((e) => e.reserva_id === r.id && e.equipe_id === p.id));
   async function marcar(id: string, v: boolean) {
