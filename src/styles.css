@@ -1081,3 +1081,4 @@ button,[role="button"],.btn,.chip,.bottom a,.nv,.tk-pe{-webkit-user-select:none;
   .lp-prova{margin-top:72px;padding-top:56px;padding-bottom:56px}
 }
 @media(max-width:640px){.lp-planos.quatro{grid-template-columns:1fr}}
+.vt-wrap>.card+.btn,.vt-wrap>.btn+.btn{margin-top:14px}
