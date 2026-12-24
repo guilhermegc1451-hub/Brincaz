@@ -8,6 +8,7 @@ import { Ic, type NomeIcone } from './components/Icones';
 import { Logo, Simbolo } from './components/Marca';
 import { AvisoCookies } from './components/AvisoCookies';
 import { pixelPagina } from './lib/pixel';
+import { contarVisita, naoContarVisita } from './lib/visitas';
 import { useAviso } from './components/UI';
 import { Site } from './pages/Site';
 import { Auth, type ModoAuth } from './pages/Auth';
@@ -94,6 +95,12 @@ export function App() {
     window.addEventListener('brincaz:cookies', marcar);
     return () => window.removeEventListener('brincaz:cookies', marcar);
   }, [pronto, sessao, recuperacao, caminho]);
+
+  // Contador próprio de visitas: só o total do dia, sem identificar ninguém.
+  useEffect(() => {
+    if (sessao) naoContarVisita();
+    else if (pronto && !recuperacao && !avisoLink && !matchMedia('(display-mode: standalone)').matches) contarVisita(caminho);
+  }, [pronto, sessao, recuperacao, avisoLink, caminho]);
 
   if (!configurado) {
     return (

@@ -34,6 +34,7 @@ export function Privacidade() {
       <h2>Cookies</h2>
       <p><strong>Essenciais:</strong> manter você conectado e lembrar suas preferências. Sempre ativos.</p>
       <p><strong>Marketing (opcional):</strong> se você clicar em “Aceitar” no aviso de cookies, usamos o pixel da Meta (Facebook e Instagram) apenas nas páginas de divulgação do BRINCAZ (página inicial, entrar e criar conta), para saber quantas visitas e cadastros vieram dos nossos anúncios. Ele nunca roda dentro do painel nem nos links de reserva enviados aos clientes das locadoras. Se clicar em “Só essenciais”, o pixel não é carregado. A Meta trata esses dados conforme a política de privacidade dela.</p>
+      <p><strong>Contagem de visitas:</strong> somamos quantas vezes as páginas de divulgação são abertas por dia e quantas dessas visitas vieram do Instagram ou do Facebook. É só um número: não usa cookies, não guarda seu endereço IP e não identifica você.</p>
       <p><strong>Assinaturas:</strong> quando alguém assina um plano pago, informamos à Meta que houve uma compra (plano e valor), junto com o e-mail em formato codificado (hash SHA-256, que não pode ser lido de volta), para medir quais anúncios trouxeram assinantes. Nenhum outro dado da sua conta, das suas reservas ou dos seus clientes é enviado.</p>
       <h2>Seus direitos</h2>
       <ul>

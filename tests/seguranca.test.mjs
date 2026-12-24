@@ -16,10 +16,10 @@ await db.exec(`
   grant usage on schema public, auth to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
 `);
-for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql', '008_cadastro_unico.sql', '009_equipe.sql', '010_campos_link.sql', '011_cliente_financeiro.sql'])
+for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql', '008_cadastro_unico.sql', '009_equipe.sql', '010_campos_link.sql', '011_cliente_financeiro.sql', '012_visitas.sql'])
   await db.exec(readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 // roda de novo: as migrations podem ser executadas mais de uma vez
-for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql', '008_cadastro_unico.sql', '009_equipe.sql', '010_campos_link.sql', '011_cliente_financeiro.sql'])
+for (const f of ['001_brincaz_schema.sql', '002_vitrine.sql', '004_sugestoes.sql', '005_limites_conexao.sql', '006_planos.sql', '007_personalizar.sql', '008_cadastro_unico.sql', '009_equipe.sql', '010_campos_link.sql', '011_cliente_financeiro.sql', '012_visitas.sql'])
   await db.exec(readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
 ok(true, 'Migrations rodam duas vezes sem erro');
 
