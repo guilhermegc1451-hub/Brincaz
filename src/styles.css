@@ -1082,3 +1082,4 @@ button,[role="button"],.btn,.chip,.bottom a,.nv,.tk-pe{-webkit-user-select:none;
 }
 @media(max-width:640px){.lp-planos.quatro{grid-template-columns:1fr}}
 .vt-wrap>.card+.btn,.vt-wrap>.btn+.btn{margin-top:14px}
+.vt-wrap .toy.off{opacity:1;filter:none}.vt-wrap .toy.off .ph,.vt-wrap .toy.off b,.vt-wrap .toy.off .pr{opacity:.45}

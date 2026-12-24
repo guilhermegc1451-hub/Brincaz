@@ -224,7 +224,7 @@ export function Vitrine({ slug }: { slug: string }) {
     let acao: React.ReactNode;
     if (!horarioOk) acao = <span className="xs muted b">{!dataOk && !horaOk ? 'Escolha a data e o horário' : !dataOk ? 'Escolha a data' : 'Escolha o horário'}</span>;
     else if (!livre) acao = <span className="xs muted b">Verificando...</span>;
-    else if (!disponivel && !q) acao = <span className="pill p-canc" style={{ textDecoration: 'none' }}>Indisponível nessa data</span>;
+    else if (!disponivel && !q) acao = <span className="pill p-canc" style={{ textDecoration: 'none' }}>Indisponível</span>;
     else if (!q) acao = <button className="btn sm tang" onClick={() => mudar(k, 1)}>Adicionar</button>;
     else acao = <Contador rotulo={titulo} valor={q} mudar={(n) => mudar(k, n)} max={max} />;
     return (
